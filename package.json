@@ -12,7 +12,6 @@
     "fix:css": "stylelint \"src/**/*.{css,astro}\" --fix"
   },
   "dependencies": {
-    "@astrojs/netlify": "^8.1.2",
     "@astrojs/sitemap": "^3.7.3",
     "astro": "^7.0.8",
     "resend": "^6.12.4"

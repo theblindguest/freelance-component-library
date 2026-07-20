@@ -9,5 +9,5 @@ site renders fully out of the box:
   og-default.jpg            (Open Graph share image)
 
 Replace them with the client's real photography — keep the same paths (or
-update them in src/lib/content.ts and src/config/site.ts) and everything
+update the image imports at the top of src/pages/index.astro) and everything
 continues to work.
