@@ -1,0 +1,64 @@
+---
+/**
+ * CardGrid — responsive layout container for cards (Card, FeatureCard,
+ * PricingCard, TeamMemberCard, …). Stacks to 1 column on mobile, 2 on tablet
+ * (>= 720px) and `cols` on desktop (>= 960px), matching the breakpoints used
+ * across the kit (IconList, Button).
+ *
+ * A neutral slot container: it owns spacing and columns only, never the card
+ * styling. Data-driven widgets that render their own bespoke layout
+ * (Recognition, IconList) are self-contained — keep using those directly
+ * rather than wrapping their internals here.
+ *
+ * Props:
+ *   cols?  2 | 3 | 4   desktop column count (default: 3)
+ *   gap?   string      CSS gap value (default: var(--space-5))
+ *
+ * Slots:
+ *   default  — the cards
+ */
+interface Props {
+  cols?: 2 | 3 | 4;
+  gap?: string;
+  class?: string;
+}
+const { cols = 3, gap, class: className } = Astro.props;
+---
+
+<div
+  class:list={["cardgrid", className]}
+  data-cols={cols}
+  style={gap ? `--cardgrid-gap:${gap};` : undefined}
+>
+  <slot />
+</div>
+
+<style>
+  .cardgrid {
+    display: grid;
+    gap: var(--cardgrid-gap, var(--space-5));
+    grid-template-columns: 1fr; /* mobile: single column */
+  }
+
+  /* Tablet: two columns regardless of the desktop count. */
+  @media (width >= 720px) {
+    .cardgrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Desktop: the requested column count. */
+  @media (width >= 960px) {
+    .cardgrid[data-cols="2"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cardgrid[data-cols="3"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cardgrid[data-cols="4"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

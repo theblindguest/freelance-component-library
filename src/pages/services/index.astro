@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import Section from '../../components/Section.astro';
+import Card from '../../components/Card.astro';
+import CardGrid from '../../components/CardGrid.astro';
+import { getServices } from '../../lib/content';
+
+const services = await getServices();
+---
+
+<Base title="Our Services" description="Comprehensive physiotherapy services to help you recover, manage pain and improve your quality of life.">
+  <Section
+    eyebrow="What we do"
+    title="Our Services"
+    intro="A comprehensive range of physiotherapy services to help you recover, manage pain and improve your quality of life."
+  >
+    <CardGrid cols={3}>
+      {services.map((service) => <Card {...service} href={`/services/${service.slug}`} ctaLabel="View details" />)}
+    </CardGrid>
+  </Section>
+</Base>

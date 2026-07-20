@@ -1,0 +1,112 @@
+---
+/**
+ * FeatureCard — an icon, title and short description. Non-linked.
+ * Used for the "Expert Team / Personalized Care / Evidence-Based" row.
+ *
+ * The `description` is rich text (HTML), so it can hold bullet lists, links and
+ * emphasis — pass an HTML string, or a plain string for simple copy. This
+ * matches IconList and the rest of the data layer, where rich-text bodies
+ * arrive as HTML (see content.ts). Sanitise upstream if the content is ever
+ * user-generated.
+ *
+ * Props:
+ *   title        string
+ *   description  string — rich-text HTML
+ *
+ * Slots:
+ *   icon   — drop in an SVG icon. Falls back to a default mark if omitted.
+ */
+interface Props {
+  title: string;
+  description: string; // rich-text HTML — bullets, links, emphasis allowed
+}
+
+const { title, description } = Astro.props;
+const hasIcon = Astro.slots.has("icon");
+---
+
+<div class="feature">
+  <span class="feature__icon">
+    {
+      hasIcon ? (
+        <slot name="icon" />
+      ) : (
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 12.5l5 5 11-11"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      )
+    }
+  </span>
+  <h3 class="feature__title">{title}</h3>
+  <div class="feature__desc" set:html={description} />
+</div>
+
+<style>
+  .feature {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-5);
+  }
+
+  .feature__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    margin-bottom: var(--space-4);
+  }
+
+  .feature__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-lg);
+    color: var(--color-ink);
+  }
+
+  /* Rich-text description (rendered via set:html, so children are targeted
+     with :global). Keeps bullets and links on-brand and readable. */
+  .feature__desc {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-base);
+    color: var(--color-body);
+  }
+
+  .feature__desc :global(> * + *) {
+    margin-top: var(--space-2);
+  }
+
+  .feature__desc :global(p) {
+    margin: 0;
+  }
+
+  .feature__desc :global(a) {
+    color: var(--color-brand);
+    text-underline-offset: 2px;
+  }
+
+  .feature__desc :global(ul),
+  .feature__desc :global(ol) {
+    margin: 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .feature__desc :global(strong) {
+    color: var(--color-ink);
+    font-weight: var(--weight-semi);
+  }
+</style>

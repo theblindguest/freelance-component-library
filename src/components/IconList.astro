@@ -1,0 +1,268 @@
+---
+/**
+ * IconList — a grid of cards, each with an icon in a pill above a title,
+ * description and optional call-to-action. A generalised list component: use it
+ * for services, conditions, features, benefits, steps, etc.
+ *
+ * Icons come from the shared repository in `src/lib/icons.ts` — pass `icon` as
+ * one of those names (activity, spine, heart, shield-check, …). Unknown or
+ * missing names fall back to 'activity'. Add new icons in that file to make
+ * them available here (and to <Icon /> everywhere else).
+ *
+ * The `description` is rich text (HTML), so it can hold bullet lists, links and
+ * emphasis — pass an HTML string. This matches the rest of the data layer,
+ * where rich-text bodies arrive as HTML (see content.ts). Sanitise upstream if
+ * the content is ever user-generated. Note: when an item has an `href` the
+ * whole card becomes a link, so avoid links inside that item's description
+ * (nested anchors are invalid) — reserve description links for non-linked items.
+ *
+ * Props:
+ *   listItems    { name; description?; href?; icon?; cta? }[]
+ *   columns?     fixed column count (default: responsive auto-fill)
+ *   minColWidth? px min card width when responsive (default: 260)
+ *   cta?         default call-to-action text (default: 'Learn more')
+ *   label?       aria-label for the list (default: 'List')
+ */
+
+import Icon from "./Icon.astro";
+import { icons, type IconName } from "../lib/icons";
+
+interface ListItem {
+  name: string;
+  description?: string; // rich-text HTML — bullets, links, emphasis allowed
+  href?: string;
+  icon?: string;
+  cta?: string;
+}
+
+interface Props {
+  listItems: ListItem[];
+  columns?: number;
+  minColWidth?: number;
+  cta?: string;
+  label?: string;
+}
+
+const {
+  listItems,
+  columns,
+  minColWidth = 260,
+  cta = "Learn more",
+  label = "List",
+} = Astro.props;
+
+function resolveIcon(icon?: string): IconName {
+  if (icon && icon in icons) return icon as IconName;
+  return "activity";
+}
+
+// Mobile-first: the list stacks to 1 column on mobile and 2 on tablet (see the
+// media queries below). This var only drives the desktop (>= 960px) layout —
+// either a fixed `columns` count or a responsive auto-fill.
+const desktopCols = columns
+  ? `repeat(${columns},minmax(0,1fr))`
+  : `repeat(auto-fill,minmax(min(100%, ${minColWidth}px),1fr))`;
+---
+
+<section class="il">
+  <ul
+    class="il__list"
+    style={`--il-desktop-cols:${desktopCols};`}
+    aria-label={label}
+  >
+    {
+      listItems.map((item) => {
+        const Tag = item.href ? "a" : "div";
+        return (
+          <li class="il__item">
+            <Tag class="il__card" {...(item.href ? { href: item.href } : {})}>
+              <span class="il__content">
+                <div class="il__heading">
+                  <span class="il__icon" aria-hidden="true">
+                    <Icon name={resolveIcon(item.icon)} />
+                  </span>
+                </div>
+                <span class="il__name">{item.name}</span>
+                {item.description && (
+                  <div class="il__desc" set:html={item.description} />
+                )}
+                {item.href && (
+                  <span class="il__cta">
+                    {item.cta || cta}
+                    <Icon name="arrow-right" size={18} />
+                  </span>
+                )}
+              </span>
+            </Tag>
+          </li>
+        );
+      })
+    }
+  </ul>
+</section>
+
+<style>
+  .il {
+    width: 100%;
+  }
+
+  .il__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-5, 1.25rem);
+    grid-template-columns: 1fr; /* mobile: single column */
+  }
+
+  /* Tablet: two columns. */
+  @media (width >= 720px) {
+    .il__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Desktop: the requested `columns` (or responsive auto-fill). */
+  @media (width >= 960px) {
+    .il__list {
+      grid-template-columns: var(--il-desktop-cols);
+    }
+  }
+
+  .il__item {
+    display: flex;
+  }
+
+  .il__card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 210px;
+    padding: var(--space-5, 1.75rem);
+    border-radius: var(--radius-lg, 18px);
+    background: var(--color-surface, #f7f8fa);
+    border: 1px solid color-mix(in srgb, var(--color-ink) 8%, transparent);
+    box-shadow: var(--shadow-sm, 0 1px 2px rgb(0 0 0 / 4%));
+    color: inherit;
+    text-decoration: none;
+    transition:
+      transform 300ms var(--ease, cubic-bezier(0.4, 0, 0.2, 1)),
+      box-shadow 300ms var(--ease, ease);
+  }
+
+  .il__heading {
+    background-color: var(--color-brand, #c1156e);
+    padding: var(--space-2, 0.5rem);
+    border-radius: var(--radius-pill, 9999px);
+    display: flex;
+    gap: var(--space-4, 1rem);
+  }
+
+  .il__icon {
+    color: var(--color-on-brand, #fff);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+
+  .il__icon :global(svg) {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .il__content {
+    height: 100%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  .il__name {
+    font-family: var(--font-display, serif);
+    font-weight: var(--weight-bold, 700);
+    font-size: var(--text-lg, 1.4rem);
+    line-height: var(--leading-snug, 1.2);
+    letter-spacing: var(--tracking-tight, -0.01em);
+    color: var(--color-ink, #000);
+    text-wrap: balance;
+  }
+
+  /* Rich-text description (rendered via set:html, so children are targeted
+     with :global). Keeps bullets and links on-brand and readable. */
+  .il__desc {
+    font-size: var(--text-base, 1rem);
+    line-height: var(--leading-normal, 1.55);
+    color: color-mix(in srgb, var(--color-ink) 64%, transparent);
+  }
+
+  .il__desc :global(> * + *) {
+    margin-top: var(--space-2, 0.5rem);
+  }
+
+  .il__desc :global(p) {
+    margin: 0;
+  }
+
+  .il__desc :global(a) {
+    color: var(--color-brand, #c1156e);
+    text-underline-offset: 2px;
+  }
+
+  .il__desc :global(ul),
+  .il__desc :global(ol) {
+    margin: 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: var(--space-1, 0.35rem);
+  }
+
+  .il__desc :global(strong) {
+    color: var(--color-ink, #000);
+    font-weight: var(--weight-semi, 600);
+  }
+
+  .il__cta {
+    margin-top: auto;
+    padding-top: var(--space-3, 0.85rem);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: var(--weight-semi, 600);
+    color: var(--color-brand, #c1156e);
+  }
+
+  .il__cta :global(svg) {
+    width: 18px;
+    height: 18px;
+    transition: transform 300ms var(--ease, ease);
+  }
+
+  /* hover / focus (only meaningful on linked cards) */
+  a.il__card:hover,
+  a.il__card:focus-visible {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md, 0 12px 30px rgb(0 0 0 / 10%));
+  }
+
+  a.il__card:hover .il__cta :global(svg),
+  a.il__card:focus-visible .il__cta :global(svg) {
+    transform: translateX(4px);
+  }
+
+  a.il__card:focus-visible {
+    outline: 2px solid var(--color-brand, #c1156e);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .il__card,
+    .il__cta :global(svg) {
+      transition: none;
+    }
+  }
+</style>

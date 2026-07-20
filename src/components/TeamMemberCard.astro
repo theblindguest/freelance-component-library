@@ -1,0 +1,149 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+/**
+ * TeamMemberCard — staff photo, name, role, short bio and a profile link.
+ * Used for the "Meet Our Expert Team" grid.
+ *
+ * Props:
+ *   name       string
+ *   role       string
+ *   bio        string
+ *   href       string
+ *   image      ImageMetadata
+ *   imageAlt?  string   (default: name)
+ *   imageVariant?  "cover" | "round"   (default: "cover")
+ *   ctaLabel?  string   (default: `Meet ${firstName}`)
+ */
+interface Props {
+  name: string;
+  role: string;
+  bio: string;
+  href: string;
+  image: ImageMetadata;
+  imageAlt?: string;
+  imageVariant?: "cover" | "round";
+  ctaLabel?: string;
+}
+
+const {
+  name,
+  role,
+  bio,
+  href,
+  image,
+  imageAlt,
+  imageVariant = "cover",
+  ctaLabel,
+} = Astro.props;
+const firstName = name.split(" ")[0];
+const label = ctaLabel ?? `Meet ${firstName}`;
+---
+
+<a class="member" href={href}>
+  <div class="member__photo">
+    <Image
+      class={`member__photo-image--${imageVariant}`}
+      src={image}
+      alt={imageAlt ?? name}
+      loading="lazy"
+    />
+  </div>
+  <div class="member__body">
+    <h3 class="member__name">{name}</h3>
+    <p class="member__role">{role}</p>
+    <p class="member__bio">{bio}</p>
+    <span class="member__cta">{label}</span>
+  </div>
+</a>
+
+<style>
+  .member {
+    display: flex;
+    flex-direction: column;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-cards);
+    overflow: hidden;
+    text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition:
+      transform var(--duration) var(--ease),
+      box-shadow var(--duration) var(--ease);
+  }
+
+  .member:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .member:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  .member__photo {
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: var(--color-brand-gradient);
+  }
+
+  .member__photo-image--round {
+    mask-image: radial-gradient(circle, black 50%, transparent 50%);
+  }
+
+  .member__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 400ms var(--ease);
+  }
+
+  .member:hover .member__photo img {
+    transform: scale(1.04);
+  }
+
+  .member__body {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    padding: var(--space-5);
+  }
+
+  .member__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-lg);
+    color: var(--color-ink);
+  }
+
+  .member__role {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    color: var(--color-brand);
+  }
+
+  .member__bio {
+    margin: var(--space-3) 0;
+    font-size: var(--text-sm);
+    color: var(--color-body);
+  }
+
+  .member__cta {
+    margin-top: auto;
+    width: fit-content;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    color: var(--color-ink);
+    border-bottom: 2px solid var(--color-brand-soft);
+    padding-bottom: 2px;
+    transition: border-color var(--duration) var(--ease);
+  }
+
+  .member:hover .member__cta {
+    border-color: var(--color-brand);
+  }
+</style>

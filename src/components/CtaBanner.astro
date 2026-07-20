@@ -1,0 +1,139 @@
+---
+/**
+ * CtaBanner — a slim break-out banner: heading and supporting text on the
+ * left, CTA button(s) on the right, wrapped in a brand-outlined card on the
+ * surface colour. A compact interruption between full <Section> blocks —
+ * "ready to talk?" moments, offers, phone-call prompts.
+ *
+ * Renders its own container (max-width + page padding), so place it directly
+ * between sections rather than inside a <Section>.
+ *
+ * Props:
+ *   heading  string   — card heading
+ *   text?    string   — supporting copy under the heading. Rich text (HTML), so
+ *                       it can hold links, emphasis and bullet lists — a plain
+ *                       string works too. Sanitise upstream if user-generated.
+ *   displayVertical? boolean — stack the copy and CTA(s) vertically
+ *
+ * Slots:
+ *   actions  — CTA(s), e.g. <Button href="tel:...">Call now</Button>
+ */
+interface Props {
+  heading: string;
+  text?: string;
+  displayVertical?: boolean;
+}
+
+const { heading, text, displayVertical } = Astro.props;
+const hasActions = Astro.slots.has("actions");
+---
+
+<section class="ctab" aria-label={heading}>
+  <div class="ctab__inner">
+    <div
+      class:list={["ctab__card", { "ctab__card--vertical": displayVertical }]}
+    >
+      <div
+        class:list={["ctab__copy", { "ctab__copy--vertical": displayVertical }]}
+      >
+        <h2 class="ctab__heading">{heading}</h2>
+        {text && <div class="ctab__text" set:html={text} />}
+      </div>
+      {
+        hasActions && (
+          <div class="ctab__actions">
+            <slot name="actions" />
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .ctab__inner {
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-pad);
+  }
+
+  .ctab__card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5) var(--space-7);
+    padding: var(--space-6) clamp(var(--space-5), 4vw, var(--space-7));
+    background: var(--color-surface);
+    border: 1px solid
+      color-mix(in srgb, var(--color-brand) 55%, var(--color-border));
+    border-radius: var(--radius-lg);
+  }
+
+  .ctab__card--vertical {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .ctab__copy {
+    flex: 1 1 32ch;
+    max-width: 62ch;
+  }
+
+  .ctab__copy--vertical {
+    flex: auto;
+    max-width: 90ch;
+  }
+
+  .ctab__heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  /* Rich-text supporting copy (rendered via set:html, so children are
+     targeted with :global). */
+  .ctab__text {
+    margin: var(--space-3) 0 0;
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  .ctab__text :global(> * + *) {
+    margin-top: var(--space-3);
+  }
+
+  .ctab__text :global(p) {
+    margin: 0;
+  }
+
+  .ctab__text :global(a) {
+    color: var(--color-brand);
+    text-underline-offset: 2px;
+  }
+
+  .ctab__text :global(ul),
+  .ctab__text :global(ol) {
+    margin: 0;
+    padding-left: 1.3em;
+    display: grid;
+    gap: var(--space-1);
+    text-align: left;
+  }
+
+  .ctab__text :global(strong) {
+    color: var(--color-ink);
+    font-weight: var(--weight-semi);
+  }
+
+  .ctab__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>

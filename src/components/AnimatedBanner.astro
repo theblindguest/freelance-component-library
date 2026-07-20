@@ -1,0 +1,369 @@
+---
+/**
+ * AnimatedBanner — a marketing hero with an animated "energy ball" background.
+ *
+ * Pure CSS, no library. Animated layers move only via `transform` (GPU
+ * compositor); blur is applied once and never animated. Motion is disabled
+ * under `prefers-reduced-motion`, settling into a calm static composition.
+ *
+ * The orb's wander is split across three nested layers — X, Y and scale — each
+ * an independent `alternate` oscillation on its own timing, so there is no loop
+ * seam and the path never quite repeats. Travel distances and orb size are CSS
+ * custom properties (--ab-x, --ab-y, --ab-orb), retuned at mobile widths.
+ *
+ * Props:
+ *   heading      string
+ *   subheading?  string
+ *   align?       'center' | 'left'   (default: 'center')
+ *   minHeight?   string  — CSS length, overrides the default responsive height
+ *
+ * Slots:
+ *   actions   — optional CTA buttons rendered under the subheading
+ */
+interface Props {
+  heading: string;
+  subheading?: string;
+  align?: "center" | "left";
+  minHeight?: string;
+}
+
+const { heading, subheading, align = "center", minHeight } = Astro.props;
+const hasActions = Astro.slots.has("actions");
+---
+
+<section
+  class:list={["ab", `is-${align}`]}
+  style={minHeight ? `--ab-min:${minHeight}` : undefined}
+>
+  <div class="ab__bg" aria-hidden="true">
+    <div class="ab__orbit">
+      <div class="ab__track">
+        <div class="ab__rise">
+          <span class="ab__orb ab__orb--main"></span>
+        </div>
+      </div>
+    </div>
+    <span class="ab__orb ab__orb--2"></span>
+    <span class="ab__orb ab__orb--3"></span>
+  </div>
+  <div class="ab__veil" aria-hidden="true"></div>
+
+  <div class="ab__content">
+    <h1 class="ab__heading">{heading}</h1>
+    {subheading && <p class="ab__sub">{subheading}</p>}
+    {
+      hasActions && (
+        <div class="ab__actions">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .ab {
+    /* Tunable knobs (overridden on mobile) */
+    --ab-x: 22vmin; /* horizontal travel */
+    --ab-y: 16vmin; /* vertical travel */
+    --ab-orb: 56vmin; /* main orb diameter; companions scale from this */
+
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    min-height: var(--ab-min, clamp(440px, 64vh, 700px));
+    padding: var(--space-8) var(--container-pad);
+    background: radial-gradient(
+      140% 120% at 50% -10%,
+      color-mix(in srgb, var(--color-brand) 22%, var(--color-ink)),
+      var(--color-ink) 60%
+    );
+  }
+
+  .ab__bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .ab__orb {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: screen; /* lifts contrast against the dark ground */
+    will-change: transform;
+  }
+
+  /* ---- Fluid two-axis motion --------------------------------------------- */
+  .ab__orbit {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .ab__track {
+    animation: ab-x 17s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .ab__rise {
+    animation: ab-y 23s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .ab__orb--main {
+    position: relative;
+    width: var(--ab-orb);
+    height: var(--ab-orb);
+
+    /* Denser core + later fade = less diffuse, higher contrast */
+    background: radial-gradient(
+      circle at 50% 50%,
+      #fff 0%,
+      var(--color-brand) 44%,
+      color-mix(in srgb, var(--color-brand) 55%, transparent) 66%,
+      transparent 80%
+    );
+    filter: blur(30px);
+    animation: ab-scale 13s ease-in-out infinite alternate;
+  }
+
+  .ab__orb--2 {
+    left: 50%;
+    top: 50%;
+    width: calc(var(--ab-orb) * 0.88);
+    height: calc(var(--ab-orb) * 0.88);
+    background: radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--color-brand) 70%, #ff9ad8) 0%,
+      color-mix(in srgb, var(--color-brand) 35%, transparent) 55%,
+      transparent 76%
+    );
+    filter: blur(34px);
+    opacity: 0.65;
+    animation: ab-drift-2 34s linear infinite;
+  }
+
+  .ab__orb--3 {
+    left: 50%;
+    top: 50%;
+    width: calc(var(--ab-orb) * 0.74);
+    height: calc(var(--ab-orb) * 0.74);
+    background: radial-gradient(
+      circle at 50% 50%,
+      #8f74ff 0%,
+      color-mix(in srgb, #7b5cff 40%, transparent) 55%,
+      transparent 76%
+    );
+    filter: blur(38px);
+    opacity: 0.5;
+    animation: ab-drift-3 41s linear infinite;
+  }
+
+  @keyframes ab-x {
+    from {
+      transform: translateX(calc(-1 * var(--ab-x)));
+    }
+
+    to {
+      transform: translateX(var(--ab-x));
+    }
+  }
+
+  @keyframes ab-y {
+    from {
+      transform: translateY(calc(-1 * var(--ab-y)));
+    }
+
+    to {
+      transform: translateY(var(--ab-y));
+    }
+  }
+
+  @keyframes ab-scale {
+    from {
+      transform: scale(0.96);
+    }
+
+    to {
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes ab-drift-2 {
+    0% {
+      transform: translate(calc(-50% + 16vmin), calc(-50% - 12vmin));
+    }
+
+    25% {
+      transform: translate(calc(-50% - 6vmin), calc(-50% - 16vmin));
+    }
+
+    50% {
+      transform: translate(calc(-50% - 16vmin), calc(-50% + 8vmin));
+    }
+
+    75% {
+      transform: translate(calc(-50% + 4vmin), calc(-50% + 16vmin));
+    }
+
+    100% {
+      transform: translate(calc(-50% + 16vmin), calc(-50% - 12vmin));
+    }
+  }
+
+  @keyframes ab-drift-3 {
+    0% {
+      transform: translate(calc(-50% - 14vmin), calc(-50% + 14vmin));
+    }
+
+    25% {
+      transform: translate(calc(-50% + 10vmin), calc(-50% + 6vmin));
+    }
+
+    50% {
+      transform: translate(calc(-50% + 14vmin), calc(-50% - 12vmin));
+    }
+
+    75% {
+      transform: translate(calc(-50% - 4vmin), calc(-50% - 16vmin));
+    }
+
+    100% {
+      transform: translate(calc(-50% - 14vmin), calc(-50% + 14vmin));
+    }
+  }
+
+  /* ---- Mobile: bigger, brighter, and motion biased vertical --------------
+     NB: on mobile, screen-blend + GPU layer promotion can drop the blend a
+     frame after load (orbs suddenly darken). So here we render the orbs
+     normally and bake the brightness into the gradient colours instead — that
+     way it looks identical on the first frame and every frame after. Desktop
+     keeps the screen blend untouched. */
+  @media (width <= 640px) {
+    .ab {
+      --ab-orb: 86vmin; /* much larger so it reads clearly */
+      --ab-x: 6vmin; /* little horizontal travel */
+      --ab-y: 26vmin; /* mostly vertical movement */
+    }
+
+    .ab__orb {
+      mix-blend-mode: normal;
+    }
+
+    .ab__orb--main {
+      background: radial-gradient(
+        circle at 50% 50%,
+        #fff 0%,
+        color-mix(in srgb, var(--color-brand) 80%, #fff) 34%,
+        var(--color-brand) 58%,
+        color-mix(in srgb, var(--color-brand) 50%, transparent) 72%,
+        transparent 86%
+      );
+      filter: blur(30px) saturate(1.05);
+    }
+
+    .ab__orb--2 {
+      opacity: 0.9;
+      background: radial-gradient(
+        circle at 50% 50%,
+        color-mix(in srgb, var(--color-brand) 60%, #ff9ad8) 0%,
+        color-mix(in srgb, var(--color-brand) 45%, transparent) 52%,
+        transparent 78%
+      );
+    }
+
+    .ab__orb--3 {
+      opacity: 0.75;
+      background: radial-gradient(
+        circle at 50% 50%,
+        #a78bff 0%,
+        color-mix(in srgb, #7b5cff 45%, transparent) 52%,
+        transparent 78%
+      );
+    }
+  }
+
+  /* ---- Foreground --------------------------------------------------------- */
+  .ab__veil {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(
+      120% 90% at 50% 50%,
+      transparent 32%,
+      color-mix(in srgb, var(--color-ink) 42%, transparent) 100%
+    );
+  }
+
+  .ab__content {
+    position: relative;
+    z-index: 2;
+    max-width: 64ch;
+    text-align: center;
+  }
+
+  .is-left .ab__content {
+    text-align: left;
+    margin-right: auto;
+  }
+
+  .ab__heading {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-4xl);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: #fff;
+    text-wrap: balance;
+    text-shadow: 0 2px 30px rgb(0 0 0 / 35%);
+  }
+
+  .ab__sub {
+    margin: var(--space-5) auto 0;
+    max-width: 52ch;
+    font-size: var(--text-xl);
+    line-height: var(--leading-normal);
+    color: rgb(255 255 255 / 82%);
+  }
+
+  .is-left .ab__sub {
+    margin-inline: 0;
+  }
+
+  .ab__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+    justify-content: center;
+  }
+
+  .is-left .ab__actions {
+    justify-content: flex-start;
+  }
+
+  /* ---- Reduced motion ----------------------------------------------------- */
+  @media (prefers-reduced-motion: reduce) {
+    .ab__track,
+    .ab__rise,
+    .ab__orb {
+      animation: none !important;
+    }
+
+    .ab__orb--main {
+      transform: scale(1.05);
+    }
+
+    .ab__orb--2 {
+      transform: translate(-22%, -64%);
+    }
+
+    .ab__orb--3 {
+      transform: translate(-70%, -28%);
+    }
+  }
+</style>

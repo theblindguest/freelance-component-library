@@ -1,0 +1,130 @@
+---
+/**
+ * ProcessSteps — a numbered "how it works" sequence. Each step is a circled
+ * number with a title and short description; a hairline connector runs between
+ * the numbers (horizontal on desktop, vertical when stacked on mobile) so the
+ * eye reads it as one path.
+ *
+ * Sits inside a <Section> (which provides the container width).
+ *
+ * Props:
+ *   steps  { title: string; description?: string }[]
+ *   label? aria-label for the list (default: 'How it works')
+ */
+interface Step {
+  title: string;
+  description?: string;
+}
+interface Props {
+  steps: Step[];
+  label?: string;
+}
+
+const { steps, label = "How it works" } = Astro.props;
+---
+
+<ol class="ps" aria-label={label}>
+  {
+    steps.map((step, i) => (
+      <li class="ps__step">
+        <span class="ps__num" aria-hidden="true">
+          {i + 1}
+        </span>
+        <div class="ps__copy">
+          <h3 class="ps__title">{step.title}</h3>
+          {step.description && <p class="ps__desc">{step.description}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .ps {
+    --ps-circle: 3rem;
+
+    display: grid;
+    gap: var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .ps__step {
+    position: relative;
+    display: flex;
+    gap: var(--space-4);
+  }
+
+  /* mobile connector: a vertical hairline from below the circle down to the
+     next step's circle (spanning the row gap) */
+  .ps__step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--ps-circle) + var(--space-2));
+    bottom: calc(-1 * var(--space-6) + var(--space-2));
+    left: calc(var(--ps-circle) / 2);
+    border-left: 2px dashed var(--color-border);
+  }
+
+  .ps__num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: var(--ps-circle);
+    height: var(--ps-circle);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    color: var(--color-brand);
+    background: var(--color-brand-soft);
+    border-radius: 50%;
+  }
+
+  .ps__copy {
+    padding-top: var(--space-2);
+  }
+
+  .ps__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    line-height: var(--leading-snug);
+    color: var(--color-ink);
+  }
+
+  .ps__desc {
+    margin: var(--space-2) 0 0;
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  /* desktop: steps side by side, circles on top, connector running across */
+  @media (width >= 800px) {
+    .ps {
+      grid-auto-columns: 1fr;
+      grid-auto-flow: column;
+      gap: var(--space-6);
+    }
+
+    .ps__step {
+      flex-direction: column;
+      gap: var(--space-4);
+      padding-right: var(--space-5);
+    }
+
+    .ps__step:not(:last-child)::before {
+      inset: calc(var(--ps-circle) / 2) var(--space-3) auto
+        calc(var(--ps-circle) + var(--space-3));
+      border-left: none;
+      border-top: 2px dashed var(--color-border);
+    }
+
+    .ps__copy {
+      padding-top: 0;
+    }
+  }
+</style>

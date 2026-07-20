@@ -1,0 +1,286 @@
+---
+/**
+ * ImageList — a row of images at a uniform size, grayscale until hovered. Handy
+ * for partner/client logos, accreditations, press mentions, etc.
+ *
+ * Two modes:
+ *   • default (scroll=false) — items sit in a centered row and WRAP onto new
+ *     rows when they exceed the container width. No JS.
+ *   • scroll=true — items stay on a single row; if they overflow they scroll
+ *     continuously in a seamless loop (pausing on hover). If they fit, they're
+ *     centered and static.
+ *
+ * Each item sits in a fixed box with object-fit: contain, so images of any
+ * original dimensions render at the same footprint without distortion. Items
+ * can be a raster image (`src`) OR an inline SVG (`svg`) — pass one or the
+ * other. Inline SVGs inherit the same sizing and grayscale/hover treatment.
+ * An optional title renders beneath each item.
+ *
+ * Props:
+ *   items       { src?; svg?; alt; href?; title? }[]
+ *   itemWidth?  px box width per item    (default: 150)
+ *   itemHeight? px box height per item   (default: 56)
+ *   gap?        px between items         (default: 48)
+ *   scroll?     marquee instead of wrap  (default: false)
+ *   speed?      px/second scroll speed, scroll mode only (default: 30)
+ *   grayscale?  start grayscale          (default: false)
+ *   rounded?    small border-radius on items (default: false)
+ *   label?      aria-label for the region (default: 'Logos')
+ *
+ * Sanitise `svg` upstream if it is ever user-generated.
+ */
+interface ImageListItem {
+  src?: string; // raster image URL …
+  svg?: string; // … or inline SVG markup (pass one or the other)
+  alt: string; // used as img alt / SVG aria-label
+  href?: string;
+  title?: string;
+}
+interface Props {
+  items: ImageListItem[];
+  itemWidth?: number;
+  itemHeight?: number;
+  gap?: number;
+  scroll?: boolean;
+  speed?: number;
+  grayscale?: boolean;
+  rounded?: boolean;
+  label?: string;
+}
+const {
+  items,
+  itemWidth = 150,
+  itemHeight = 56,
+  gap = 48,
+  scroll = false,
+  speed = 30,
+  grayscale = false,
+  rounded = false,
+  label = "Logos",
+} = Astro.props;
+---
+
+<section
+  class="iml"
+  aria-label={label}
+  data-grayscale={grayscale ? "true" : "false"}
+  data-rounded={rounded ? "true" : "false"}
+  data-iml={scroll ? "" : undefined}
+  data-speed={scroll ? speed : undefined}
+  style={`--iml-w:${itemWidth}px;--iml-h:${itemHeight}px;--iml-gap:${gap}px;`}
+>
+  <div class="iml__viewport" data-iml-viewport>
+    <ul
+      class:list={[
+        "iml__track",
+        scroll ? "iml__track--scroll" : "iml__track--wrap",
+      ]}
+      data-iml-track
+    >
+      {
+        items.map((item) => {
+          const media = item.svg ? (
+            <span
+              class="iml__svg"
+              role="img"
+              aria-label={item.alt}
+              set:html={item.svg}
+            />
+          ) : (
+            <img src={item.src} alt={item.alt} loading="lazy" />
+          );
+          return (
+            <li class="iml__item">
+              <div class="iml__logo">
+                {item.href ? (
+                  <a class="iml__link" href={item.href}>
+                    {media}
+                  </a>
+                ) : (
+                  media
+                )}
+              </div>
+              {item.title && <span class="iml__title">{item.title}</span>}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .iml {
+    width: 100%;
+  }
+
+  .iml__viewport {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .iml__track {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--iml-gap);
+    margin: 0;
+    padding: var(--space-2, 0.5rem) 0;
+    list-style: none;
+  }
+
+  /* Static: items wrap onto new rows when they exceed the container width. */
+  .iml__track--wrap {
+    flex-wrap: wrap;
+  }
+
+  /* Scroll: one row sized to its content so it can marquee when it overflows. */
+  .iml__track--scroll {
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .iml__track.is-scrolling {
+    justify-content: flex-start;
+    animation: iml-marquee var(--iml-dur, 40s) linear infinite;
+  }
+
+  .iml__viewport:hover .iml__track.is-scrolling,
+  .iml__viewport:focus-within .iml__track.is-scrolling {
+    animation-play-state: paused;
+  }
+
+  @keyframes iml-marquee {
+    to {
+      transform: translateX(calc(-1 * var(--iml-x, 0px)));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .iml__track.is-scrolling {
+      animation: none;
+    }
+  }
+
+  .iml__item {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+  }
+
+  .iml__logo {
+    display: flex;
+    align-items: center;
+  }
+
+  .iml__link {
+    display: flex;
+    align-items: center;
+  }
+
+  .iml__svg {
+    display: flex;
+    align-items: center;
+  }
+
+  /* :global so this matches media inside conditional expressions in .map().
+     Images and inline SVGs share one uniform box size. */
+  .iml__item :global(img),
+  .iml__item :global(svg) {
+    display: block;
+    height: var(--iml-h);
+    width: auto;
+  }
+
+  .iml[data-rounded="true"] .iml__item :global(img),
+  .iml[data-rounded="true"] .iml__item :global(svg) {
+    border-radius: var(--radius-sm, 6px);
+  }
+
+  .iml__title {
+    font-size: var(--text-xs, 0.75rem);
+    font-weight: var(--weight-semi, 600);
+    color: var(--color-muted);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .iml[data-grayscale="true"] .iml__item :global(img),
+  .iml[data-grayscale="true"] .iml__item :global(svg) {
+    filter: grayscale(1);
+    opacity: 0.62;
+    transition:
+      filter 300ms var(--ease, cubic-bezier(0.4, 0, 0.2, 1)),
+      opacity 300ms var(--ease, cubic-bezier(0.4, 0, 0.2, 1));
+  }
+
+  .iml[data-grayscale="true"] .iml__item :global(img):hover,
+  .iml[data-grayscale="true"] .iml__item :global(svg):hover {
+    filter: grayscale(0);
+    opacity: 1;
+  }
+</style>
+
+<script>
+  // Only scroll-mode instances carry [data-iml]; wrap-mode ones are pure CSS.
+  function setup(section: HTMLElement) {
+    const viewport = section.querySelector(
+      "[data-iml-viewport]",
+    ) as HTMLElement | null;
+    const track = section.querySelector(
+      "[data-iml-track]",
+    ) as HTMLElement | null;
+    if (!viewport || !track) return;
+
+    track.querySelectorAll("[data-clone]").forEach((n) => n.remove());
+    track.classList.remove("is-scrolling");
+    track.style.removeProperty("--iml-x");
+    section.style.removeProperty("--iml-dur");
+    viewport.style.overflowX = "";
+
+    const setWidth = track.scrollWidth;
+    const vw = viewport.clientWidth;
+    if (setWidth <= vw + 1) return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      viewport.style.overflowX = "auto";
+      return;
+    }
+
+    const items = Array.from(track.children);
+    items.forEach((it) => {
+      const c = it.cloneNode(true) as HTMLElement;
+      c.setAttribute("data-clone", "");
+      c.setAttribute("aria-hidden", "true");
+      track.appendChild(c);
+    });
+
+    const firstClone = track.querySelector("[data-clone]") as HTMLElement;
+    const dist = firstClone.offsetLeft;
+    const speed = parseFloat(section.dataset.speed || "40") || 40;
+    track.style.setProperty("--iml-x", dist + "px");
+    section.style.setProperty("--iml-dur", dist / speed + "s");
+    track.classList.add("is-scrolling");
+  }
+
+  function boot() {
+    document
+      .querySelectorAll("[data-iml]")
+      .forEach((el) => setup(el as HTMLElement));
+  }
+
+  let t: number | undefined;
+  window.addEventListener(
+    "resize",
+    () => {
+      clearTimeout(t);
+      t = window.setTimeout(boot, 200);
+    },
+    { passive: true },
+  );
+  if (document.readyState !== "loading") boot();
+  else document.addEventListener("DOMContentLoaded", boot);
+  window.addEventListener("load", boot);
+</script>

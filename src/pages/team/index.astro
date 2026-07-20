@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import Section from '../../components/Section.astro';
+import TeamMemberCard from '../../components/TeamMemberCard.astro';
+import CardGrid from '../../components/CardGrid.astro';
+import { getTeam } from '../../lib/content';
+
+const team = await getTeam();
+---
+
+<Base title="Meet the Team" description="Our team of highly skilled physiotherapists, dedicated to exceptional, personalised care.">
+  <Section eyebrow="Our people" title="Meet Our Expert Team" intro="Dedicated to providing exceptional care tailored to your individual needs.">
+    <CardGrid cols={4}>
+      {team.map((member) => <TeamMemberCard {...member} href={`/team/${member.slug}`} />)}
+    </CardGrid>
+  </Section>
+</Base>

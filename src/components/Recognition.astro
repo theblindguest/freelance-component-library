@@ -1,0 +1,273 @@
+---
+/**
+ * Recognition — awards presented as text under spotlights. Each award is lit by
+ * a small rig: a main beam straight down the centre flanked by two smaller beams
+ * angled inward so all three converge on the award. The beams pool on the
+ * "floor" behind the text, which is wrapped in a thin frame whose top edge is
+ * broken by a small star at its centre.
+ * The component paints no background of its own — it inherits the parent's
+ * (intended to sit on a dark section), and the beams fade softly on all sides so
+ * nothing clips against a container edge or when the grid wraps. No medals — the
+ * typography is the exhibit.
+ *
+ * Props:
+ *   awards   { title; issuer? }[]
+ *   label?   aria-label for the region (default: 'Awards & recognition')
+ */
+interface Award {
+  title: string;
+  issuer?: string;
+}
+interface Props {
+  awards: Award[];
+  label?: string;
+}
+const { awards, label = "Awards & recognition" } = Astro.props;
+---
+
+<section class="reco" aria-label={label}>
+  <ul class="reco__list" role="list">
+    {
+      awards.map((a) => (
+        <li class="reco__item">
+          <div class="reco__frame">
+            <svg
+              class="reco__star"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+            </svg>
+            <p class="reco__title">{a.title}</p>
+            {a.issuer && <p class="reco__issuer">{a.issuer}</p>}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .reco {
+    /* slightly warm, brand-tinted light for the beams */
+    --reco-light: 255 244 250;
+
+    width: 100%;
+
+    /* no background of its own — inherits the parent section's (meant to be dark) */
+  }
+
+  /* flex (not grid) so a partial last row centres its items instead of leaving
+     them left-aligned. Items use a fixed per-breakpoint width (no grow/shrink),
+     so full rows fill edge-to-edge and the leftover items on the final row stay
+     the same width and are centred by justify-content. */
+  .reco__list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reco__item {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 0 0 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--space-2, 0.5rem);
+    min-height: 320px;
+    padding: var(--space-8, 4rem) var(--space-5, 1.5rem) var(--space-7, 2.5rem);
+    text-align: center;
+  }
+
+  /* two across */
+  @media (width >= 600px) {
+    .reco__item {
+      flex-basis: 50%;
+    }
+  }
+
+  /* three across */
+  @media (width >= 900px) {
+    .reco__item {
+      flex-basis: calc(100% / 3);
+    }
+  }
+
+  /* the beams — a main wedge straight down the centre (broad soft plateau so it
+     reads as a widening cone, not a line) plus its haze, then two smaller beams
+     angled inward from either side so all three converge on the award. The mask
+     softens the tops and fades every side so the rig dissolves into the parent
+     rather than clipping at an edge. */
+  .reco__item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      conic-gradient(
+        from 0deg at 50% -3%,
+        transparent 162deg,
+        rgb(var(--reco-light) / 5%) 168deg,
+        rgb(var(--reco-light) / 16%) 173deg,
+        rgb(var(--reco-light) / 22%) 180deg,
+        rgb(var(--reco-light) / 16%) 187deg,
+        rgb(var(--reco-light) / 5%) 192deg,
+        transparent 198deg
+      ),
+      conic-gradient(
+        from 0deg at 50% -3%,
+        transparent 156deg,
+        rgb(var(--reco-light) / 3%) 168deg,
+        rgb(var(--reco-light) / 6%) 180deg,
+        rgb(var(--reco-light) / 3%) 192deg,
+        transparent 204deg
+      ),
+      conic-gradient(
+        from 0deg at 14% -2%,
+        transparent 138deg,
+        rgb(var(--reco-light) / 4%) 144deg,
+        rgb(var(--reco-light) / 13%) 149deg,
+        rgb(var(--reco-light) / 18%) 156deg,
+        rgb(var(--reco-light) / 13%) 163deg,
+        rgb(var(--reco-light) / 4%) 168deg,
+        transparent 174deg
+      ),
+      conic-gradient(
+        from 0deg at 14% -2%,
+        transparent 132deg,
+        rgb(var(--reco-light) / 2%) 144deg,
+        rgb(var(--reco-light) / 5%) 156deg,
+        rgb(var(--reco-light) / 2%) 168deg,
+        transparent 180deg
+      ),
+      conic-gradient(
+        from 0deg at 86% -2%,
+        transparent 186deg,
+        rgb(var(--reco-light) / 4%) 192deg,
+        rgb(var(--reco-light) / 13%) 197deg,
+        rgb(var(--reco-light) / 18%) 204deg,
+        rgb(var(--reco-light) / 13%) 211deg,
+        rgb(var(--reco-light) / 4%) 216deg,
+        transparent 222deg
+      ),
+      conic-gradient(
+        from 0deg at 86% -2%,
+        transparent 180deg,
+        rgb(var(--reco-light) / 2%) 192deg,
+        rgb(var(--reco-light) / 5%) 204deg,
+        rgb(var(--reco-light) / 2%) 216deg,
+        transparent 228deg
+      );
+
+    /* fade the beams on every side (vertical × horizontal) so they dissolve into
+       the parent rather than clipping at a cell or container edge */
+    mask-image:
+      linear-gradient(
+        to bottom,
+        transparent 2%,
+        #000 12%,
+        #000 66%,
+        transparent 92%
+      ),
+      linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-composite: intersect;
+    transition: opacity 400ms var(--ease, ease);
+    opacity: 0.9;
+  }
+
+  /* the pool the rig casts on the floor, where the award sits */
+  .reco__item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      50% 24% at 50% 80%,
+      rgb(var(--reco-light) / 26%),
+      rgb(var(--reco-light) / 8%) 45%,
+      transparent 72%
+    );
+    transition: opacity 400ms var(--ease, ease);
+    opacity: 0.9;
+  }
+
+  .reco__item:hover::before,
+  .reco__item:focus-within::before,
+  .reco__item:hover::after,
+  .reco__item:focus-within::after {
+    opacity: 1;
+  }
+
+  /* a thin frame around the award text */
+  .reco__frame {
+    position: relative;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1, 0.35rem);
+    width: 100%;
+    max-width: 24rem;
+    margin-top: 0.55rem;
+    padding: var(--space-5, 1.4rem) var(--space-4, 1rem);
+  }
+
+  /* the border lives on its own layer so it can be notched without touching the
+     text: a continuous rounded border with a mask that punches a gap at the top
+     centre for the star to sit in */
+  .reco__frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(var(--reco-light) / 26%);
+    border-radius: var(--radius-cards);
+    mask: radial-gradient(26px 16px at 50% 0, transparent 0 64%, #000 82%);
+  }
+
+  .reco__star {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1rem;
+    height: 1rem;
+    transform: translate(-50%, -50%);
+    fill: #e8c45f;
+  }
+
+  /* reserve two lines so titles of different lengths don't shift the badge above
+     or the issuer below — keeps both rows level across the awards */
+  .reco__title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 2.5em;
+    margin: 0;
+    font-family: var(--font-display, serif);
+    font-weight: var(--weight-semi, 600);
+    font-size: var(--text-lg, 1.15rem);
+    line-height: var(--leading-snug, 1.25);
+    color: rgb(var(--reco-light) / 96%);
+    text-shadow: 0 0 28px rgb(var(--reco-light) / 22%);
+    text-wrap: balance;
+  }
+
+  .reco__issuer {
+    margin: 0;
+    font-size: var(--text-sm, 0.875rem);
+    color: rgb(var(--reco-light) / 45%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reco__item::before,
+    .reco__item::after {
+      transition: none;
+    }
+  }
+</style>

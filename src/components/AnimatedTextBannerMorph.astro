@@ -1,0 +1,300 @@
+---
+/**
+ * AnimatedTextBannerMorph — a soft-gradient banner whose heading cycles through a
+ * word list with a "gooey" liquid morph (blur + SVG alpha-threshold).
+ *
+ * Technique: two word layers are stacked in the same spot. As we morph, the
+ * outgoing word blurs out while the incoming word blurs in. A parent SVG filter
+ * (#threshold) then snaps the blurred, semi-transparent pixels to either fully
+ * opaque or fully transparent at a hard alpha cutoff — so the soft blobs merge
+ * and pinch apart like liquid (metaballs). A final 0.6px blur re-softens the
+ * hard threshold edges. Only the cycling word is filtered; prefix/suffix are
+ * normal text outside the filtered box.
+ *
+ * Honours prefers-reduced-motion (plain cross-fade, no blur), pauses off-screen,
+ * and exposes a stable aria-label of the whole sentence to screen readers.
+ *
+ * Props:
+ *   text       { prefix; wordList; suffix }
+ *   interval?  ms each word is held fully visible  (default: 2200)
+ *   morph?     ms of the morph transition          (default: 900)
+ *   align?     'center' | 'left'
+ *   minHeight? string
+ */
+interface Props {
+  text: { prefix: string; wordList: string[]; suffix: string };
+  interval?: number;
+  morph?: number;
+  align?: "center" | "left";
+  minHeight?: string;
+}
+
+const {
+  text,
+  interval = 2200,
+  morph = 900,
+  align = "center",
+  minHeight,
+} = Astro.props;
+const { prefix, wordList, suffix } = text;
+const N = wordList.length;
+const first = wordList[0] ?? "";
+const second = wordList[1 % Math.max(N, 1)] ?? "";
+const ariaLabel =
+  N > 1
+    ? `${prefix} ${wordList.slice(0, -1).join(", ")} or ${wordList[N - 1]} ${suffix}`
+    : `${prefix} ${first} ${suffix}`;
+
+const uid = Math.random().toString(36).slice(2, 9);
+const fid = `atb-threshold-${uid}`;
+---
+
+<section
+  class:list={["atb", `is-${align}`]}
+  style={minHeight ? `--atb-min:${minHeight}` : undefined}
+  data-atb
+  data-words={JSON.stringify(wordList)}
+  data-interval={interval}
+  data-morph={morph}
+>
+  <h2 class="atb__heading" aria-label={ariaLabel}>
+    <span class="atb__fixed" aria-hidden="true">{`${prefix} `}</span><span
+      class="atb__morph"
+      data-morph-box
+      data-filter={fid}
+      aria-hidden="true"
+      ><span class="atb__t" data-t1>{first}</span><span
+        class="atb__t is-next"
+        data-t2>{second}</span
+      ></span
+    ><span class="atb__fixed" aria-hidden="true">{` ${suffix}`}</span>
+  </h2>
+
+  <svg
+    class="atb__filter"
+    aria-hidden="true"
+    focusable="false"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <filter id={fid} x="-40%" y="-40%" width="180%" height="180%">
+        <feColorMatrix
+          in="SourceGraphic"
+          type="matrix"
+          values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 255 -140"
+        ></feColorMatrix>
+      </filter>
+    </defs>
+  </svg>
+</section>
+
+<style>
+  .atb {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: var(--atb-min, clamp(320px, 42vh, 480px));
+    padding: var(--space-8) var(--container-pad);
+    background:
+      radial-gradient(
+        80% 120% at 12% 8%,
+        color-mix(in srgb, var(--color-brand) 14%, var(--color-surface)),
+        transparent 60%
+      ),
+      radial-gradient(
+        90% 120% at 92% 96%,
+        color-mix(in srgb, #7b5cff 12%, var(--color-surface)),
+        transparent 60%
+      ),
+      var(--color-canvas);
+  }
+
+  .atb__heading {
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-4xl);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .is-left .atb__heading {
+    text-align: left;
+  }
+
+  .atb__morph {
+    display: inline-grid;
+    vertical-align: baseline;
+  }
+
+  .atb__t {
+    grid-area: 1 / 1; /* stack both word layers in one cell */
+    text-align: center;
+    color: var(--color-brand);
+    white-space: nowrap;
+    will-change: filter, opacity;
+  }
+
+  .atb__t.is-next {
+    opacity: 0;
+  } /* hide the second layer before JS runs */
+
+  .atb__filter {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+</style>
+
+<script>
+  function initBanner(section: HTMLElement) {
+    const box = section.querySelector("[data-morph-box]") as HTMLElement | null;
+    const t1 = section.querySelector("[data-t1]") as HTMLElement | null;
+    const t2 = section.querySelector("[data-t2]") as HTMLElement | null;
+    if (!box || !t1 || !t2) return;
+
+    let words: string[] = [];
+    try {
+      words = JSON.parse(section.dataset.words || "[]");
+    } catch {}
+    if (words.length < 2) return;
+
+    const hold = parseInt(section.dataset.interval || "2200", 10);
+    const morphMs = parseInt(section.dataset.morph || "900", 10);
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    // Reserve the widest word's width so the line never reflows
+    const cs = getComputedStyle(t1);
+    const m = document.createElement("canvas").getContext("2d")!;
+    m.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    let max = 0;
+    for (const w of words) max = Math.max(max, m.measureText(w).width);
+    box.style.minWidth = Math.ceil(max) + "px";
+
+    // The gooey filter — applied ONLY during a morph so resting text stays crisp
+    const gooey = `url(#${box.dataset.filter}) blur(0.6px)`;
+
+    let index = 0;
+    t1.textContent = words[0];
+    t2.textContent = words[1 % words.length];
+
+    function clearStyles() {
+      box!.style.filter = "none"; // crisp, full-resolution text at rest
+      t1!.style.opacity = "1";
+      t1!.style.filter = "";
+      t2!.style.opacity = "0";
+      t2!.style.filter = "";
+    }
+
+    // fraction 0 -> 1 : outgoing (t1) dissolves, incoming (t2) resolves
+    function setMorph(f: number) {
+      const inv = 1 - f;
+      t2!.style.filter = `blur(${f <= 0 ? 100 : Math.min(8 / f - 8, 100)}px)`;
+      t2!.style.opacity = `${Math.pow(f, 0.4)}`;
+      t1!.style.filter = `blur(${inv <= 0 ? 100 : Math.min(8 / inv - 8, 100)}px)`;
+      t1!.style.opacity = `${Math.pow(inv, 0.4)}`;
+    }
+
+    // ----- reduced motion: simple cross-fade, no blur/morph -----
+    if (reduce) {
+      t1.style.transition = "opacity 360ms ease";
+      let i = 0,
+        rTimer: number | undefined;
+      const swap = () => {
+        t1.style.opacity = "0";
+        window.setTimeout(() => {
+          i = (i + 1) % words.length;
+          t1.textContent = words[i];
+          t1.style.opacity = "1";
+        }, 360);
+      };
+      new IntersectionObserver(
+        (es) =>
+          es.forEach((en) => {
+            if (en.isIntersecting) {
+              if (!rTimer) rTimer = window.setInterval(swap, hold);
+            } else {
+              window.clearInterval(rTimer);
+              rTimer = undefined;
+            }
+          }),
+        { threshold: 0.2 },
+      ).observe(section);
+      return;
+    }
+
+    // ----- morph loop -----
+    let raf = 0,
+      running = false,
+      inView = false;
+    let phase: "hold" | "morph" = "hold";
+    let phaseStart = 0;
+
+    function loop(now: number) {
+      if (!running) return;
+      raf = requestAnimationFrame(loop);
+      const e = now - phaseStart;
+      if (phase === "hold") {
+        if (e >= hold) {
+          phase = "morph";
+          phaseStart = now;
+          box!.style.filter = gooey;
+        }
+      } else {
+        const f = e / morphMs;
+        if (f >= 1) {
+          index = (index + 1) % words.length;
+          t1!.textContent = words[index];
+          t2!.textContent = words[(index + 1) % words.length];
+          clearStyles();
+          phase = "hold";
+          phaseStart = now;
+        } else {
+          setMorph(f);
+        }
+      }
+    }
+    function start() {
+      if (running) return;
+      running = true;
+      clearStyles();
+      phase = "hold";
+      phaseStart = performance.now();
+      raf = requestAnimationFrame(loop);
+    }
+    function stop() {
+      running = false;
+      if (raf) cancelAnimationFrame(raf);
+    }
+
+    new IntersectionObserver(
+      (es) =>
+        es.forEach((en) => {
+          inView = en.isIntersecting;
+          if (inView) start();
+          else stop();
+        }),
+      { threshold: 0.2 },
+    ).observe(section);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else if (inView) start();
+    });
+  }
+
+  function boot() {
+    document
+      .querySelectorAll("[data-atb]")
+      .forEach((el) => initBanner(el as HTMLElement));
+  }
+  if ((document as any).fonts?.ready) (document as any).fonts.ready.then(boot);
+  else boot();
+</script>

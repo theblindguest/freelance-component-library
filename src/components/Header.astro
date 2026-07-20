@@ -1,0 +1,554 @@
+---
+import Button from "./Button.astro";
+
+/**
+ * Header — sticky site header with logo, primary nav, a CTA and a
+ * responsive mobile menu. Includes an optional announcement bar above it.
+ *
+ * Props:
+ *   logoSrc?      string   — image logo (takes priority over logoText)
+ *   logoText?     string   — text logo fallback (default: 'Logo')
+ *   logoHref?     string   (default: '/')
+ *   links         { label; href; badge?; children? }[]
+ *   cta?          { label: string; href: string }
+ *   announcement? string   — dismissible-looking notice bar above the header
+ *
+ * A link with `children` becomes a dropdown: on desktop it opens on hover /
+ * keyboard focus, on mobile it expands inline via a toggle. The parent's own
+ * `href` still works as a link (e.g. Services → /services, with each service
+ * listed underneath).
+ */
+interface NavLink {
+  label: string;
+  href: string;
+  badge?: string;
+  children?: NavLink[];
+}
+interface Props {
+  logoSrc?: string;
+  logoText?: string;
+  logoHref?: string;
+  links: NavLink[];
+  cta?: { label: string; href: string };
+  announcement?: string;
+}
+
+const {
+  logoSrc,
+  logoText = "Logo",
+  logoHref = "/",
+  links,
+  cta,
+  announcement,
+} = Astro.props;
+---
+
+<header class="header" data-header>
+  <div class="header__inner">
+    <a class="header__logo" href={logoHref}>
+      {logoSrc ? <img src={logoSrc} alt={logoText} /> : <span>{logoText}</span>}
+    </a>
+
+    <nav class="header__nav" aria-label="Primary">
+      {
+        links.map((l) =>
+          l.children?.length ? (
+            <div class="header__item">
+              <a class="header__link header__link--parent" href={l.href}>
+                {l.label}
+                {l.badge && <span class="header__badge">{l.badge}</span>}
+                <svg
+                  class="header__caret"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </a>
+              <div class="header__dropdown">
+                <ul>
+                  {l.children.map((c) => (
+                    <li>
+                      <a class="header__droplink" href={c.href}>
+                        {c.label}
+                        {c.badge && (
+                          <span class="header__badge">{c.badge}</span>
+                        )}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <a class="header__link" href={l.href}>
+              {l.label}
+              {l.badge && <span class="header__badge">{l.badge}</span>}
+            </a>
+          ),
+        )
+      }
+    </nav>
+
+    <div class="header__actions">
+      {cta && <Button href={cta.href}>{cta.label}</Button>}
+      <button
+        class="header__burger"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-burger
+      >
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="header__mobile" id="mobile-menu" data-mobile hidden>
+    <nav aria-label="Mobile">
+      {
+        links.map((l, i) =>
+          l.children?.length ? (
+            <div class="header__mgroup">
+              <div class="header__msummary">
+                <a class="header__mlink header__mlink--parent" href={l.href}>
+                  {l.label}
+                  {l.badge && <span class="header__badge">{l.badge}</span>}
+                </a>
+                <button
+                  class="header__mtoggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls={`mobile-sub-${i}`}
+                  aria-label={`Toggle ${l.label} submenu`}
+                  data-mtoggle
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+              </div>
+              <div class="header__msub" id={`mobile-sub-${i}`} data-msub hidden>
+                {l.children.map((c) => (
+                  <a class="header__msublink" href={c.href}>
+                    {c.label}
+                    {c.badge && <span class="header__badge">{c.badge}</span>}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <a class="header__mlink" href={l.href}>
+              {l.label}
+              {l.badge && <span class="header__badge">{l.badge}</span>}
+            </a>
+          ),
+        )
+      }
+      {
+        cta && (
+          <Button href={cta.href} class="header__mcta">
+            {cta.label}
+          </Button>
+        )
+      }
+    </nav>
+  </div>
+</header>
+
+{
+  announcement && (
+    <div class="announce">
+      <span>{announcement}</span>
+    </div>
+  )
+}
+
+<style>
+  /* In normal flow, directly beneath the header. Reserves --announce-height so
+     a full-height hero can subtract it and the first fold still reads ~100vh;
+     min-height keeps it exactly that tall for short notices, but it can grow if
+     the text wraps on very narrow screens. */
+  .announce {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: var(--announce-height);
+    padding: var(--space-2) var(--container-pad);
+    background: var(--color-ink);
+    color: #fff;
+    text-align: center;
+    font-size: var(--text-sm);
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .header__inner {
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-3) var(--container-pad);
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+  }
+
+  .header__logo {
+    display: inline-flex;
+    align-items: center;
+    margin-right: auto;
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    color: var(--color-ink);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .header__logo img {
+    height: 38px;
+    width: auto;
+    display: block;
+  }
+
+  .header__nav {
+    display: none;
+    gap: var(--space-5);
+  }
+
+  @media (width >= 940px) {
+    .header__nav {
+      display: flex;
+    }
+  }
+
+  .header__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-body);
+    text-decoration: none;
+    transition: color var(--duration) var(--ease);
+  }
+
+  .header__link:hover {
+    color: var(--color-brand);
+  }
+
+  .header__badge {
+    font-size: 0.6rem;
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-on-brand);
+    background: var(--color-brand);
+    border-radius: var(--radius-pill);
+    padding: 0.1rem 0.4rem;
+  }
+
+  /* ── Desktop dropdown ──────────────────────────────────────────────── */
+  .header__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .header__caret {
+    transition: transform var(--duration) var(--ease);
+  }
+
+  /* Invisible bridge so the pointer can cross the gap to the panel. */
+  .header__item::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: var(--space-3);
+  }
+
+  .header__dropdown {
+    position: absolute;
+    top: calc(100% + var(--space-3));
+    left: 50%;
+    translate: -50% 6px;
+    min-width: 220px;
+    padding: var(--space-2);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md, 0 12px 30px rgb(0 0 0 / 10%));
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--duration) var(--ease),
+      translate var(--duration) var(--ease),
+      visibility var(--duration) var(--ease);
+    z-index: 50;
+  }
+
+  .header__item:hover .header__dropdown,
+  .header__item:focus-within .header__dropdown {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+  }
+
+  .header__item:hover .header__caret,
+  .header__item:focus-within .header__caret {
+    transform: rotate(180deg);
+  }
+
+  .header__dropdown ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .header__droplink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-body);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color var(--duration) var(--ease),
+      background var(--duration) var(--ease);
+  }
+
+  .header__droplink:hover,
+  .header__droplink:focus-visible {
+    color: var(--color-brand);
+    background: color-mix(in srgb, var(--color-brand) 8%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header__caret,
+    .header__dropdown {
+      transition: none;
+    }
+  }
+
+  .header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .header__actions :global(.btn) {
+    display: none;
+  }
+
+  @media (width >= 940px) {
+    .header__actions :global(.btn) {
+      display: inline-flex;
+    }
+  }
+
+  .header__burger {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 42px;
+    height: 42px;
+    padding: 0 10px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  @media (width >= 940px) {
+    .header__burger {
+      display: none;
+    }
+  }
+
+  .header__burger span {
+    height: 2px;
+    background: var(--color-ink);
+    border-radius: 2px;
+    transition:
+      transform var(--duration) var(--ease),
+      opacity var(--duration) var(--ease);
+  }
+
+  .header__burger[aria-expanded="true"] span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .header__burger[aria-expanded="true"] span:nth-child(2) {
+    opacity: 0;
+  }
+
+  .header__burger[aria-expanded="true"] span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  .header__mobile {
+    border-top: 1px solid var(--color-border);
+    padding: var(--space-4) var(--container-pad) var(--space-5);
+    background: var(--color-surface);
+  }
+
+  .header__mobile nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: var(--container-max);
+    margin-inline: auto;
+  }
+
+  .header__mlink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    color: var(--color-ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* ── Mobile submenu ────────────────────────────────────────────────── */
+  .header__mgroup {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .header__msummary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .header__mlink--parent {
+    flex: 1;
+    border-bottom: 0;
+  }
+
+  .header__mtoggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-left: var(--space-2);
+    background: transparent;
+    border: 0;
+    color: var(--color-ink);
+    cursor: pointer;
+  }
+
+  .header__mtoggle svg {
+    transition: transform var(--duration) var(--ease);
+  }
+
+  .header__mtoggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
+  .header__msub {
+    display: flex;
+    flex-direction: column;
+    padding-left: var(--space-3);
+    margin-bottom: var(--space-2);
+    border-left: 2px solid var(--color-border);
+  }
+
+  /* An author `display` beats the UA `[hidden] { display: none }`, so restore
+     it explicitly — otherwise the collapsed submenu stays visible. */
+  .header__msub[hidden] {
+    display: none;
+  }
+
+  .header__msublink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    color: var(--color-body);
+    text-decoration: none;
+  }
+
+  .header__msublink:hover {
+    color: var(--color-brand);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .header__mtoggle svg {
+      transition: none;
+    }
+  }
+
+  .header__mcta {
+    margin-top: var(--space-4);
+    justify-content: center;
+  }
+</style>
+
+<script>
+  const header = document.querySelector("[data-header]");
+  if (header) {
+    const burger = header.querySelector("[data-burger]");
+    const menu = header.querySelector("[data-mobile]");
+    burger?.addEventListener("click", () => {
+      const open = burger.getAttribute("aria-expanded") === "true";
+      burger.setAttribute("aria-expanded", String(!open));
+      burger.setAttribute("aria-label", open ? "Open menu" : "Close menu");
+      if (menu) (menu as HTMLElement).hidden = open;
+    });
+
+    // Collapsible submenus inside the mobile menu.
+    header.querySelectorAll("[data-mtoggle]").forEach((toggle) => {
+      toggle.addEventListener("click", () => {
+        const id = toggle.getAttribute("aria-controls");
+        const sub = id ? document.getElementById(id) : null;
+        const open = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", String(!open));
+        if (sub) sub.hidden = open;
+      });
+    });
+  }
+</script>

@@ -1,0 +1,131 @@
+---
+/**
+ * PriceList — a clean itemised price list (service → price). Better than
+ * tiered cards when a business has many individual services at set rates,
+ * which is common for physio/wellness.
+ *
+ * Props:
+ *   items?   { name: string; detail?: string; price: string }[]
+ *   groups?  { title: string; items: { name; detail?; price }[] }[]
+ *   note?    string   — small print under the list
+ *
+ * Pass either a flat `items` list or grouped `groups` (e.g. by category).
+ */
+interface Item {
+  name: string;
+  detail?: string;
+  price: string;
+}
+interface Props {
+  items?: Item[];
+  groups?: { title: string; items: Item[] }[];
+  note?: string;
+}
+
+const { items, groups, note } = Astro.props;
+const sections = groups ?? (items ? [{ title: "", items }] : []);
+---
+
+<div class="pricelist">
+  {
+    sections.map((group) => (
+      <div class="pricelist__group">
+        {group.title && <h3 class="pricelist__title">{group.title}</h3>}
+        <ul class="pricelist__items">
+          {group.items.map((item) => (
+            <li class="pricelist__row">
+              <span class="pricelist__info">
+                <span class="pricelist__name">{item.name}</span>
+                {item.detail && (
+                  <span class="pricelist__detail">{item.detail}</span>
+                )}
+              </span>
+              <span class="pricelist__leader" aria-hidden="true" />
+              <span class="pricelist__price">{item.price}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  {note && <p class="pricelist__note">{note}</p>}
+</div>
+
+<style>
+  .pricelist {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-6);
+  }
+
+  .pricelist__group + .pricelist__group {
+    margin-top: var(--space-6);
+  }
+
+  .pricelist__title {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-brand);
+  }
+
+  .pricelist__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pricelist__row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .pricelist__row:last-child {
+    border-bottom: none;
+  }
+
+  .pricelist__info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pricelist__name {
+    font-weight: var(--weight-semi);
+    color: var(--color-ink);
+  }
+
+  .pricelist__detail {
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  /* Dotted leader line between name and price */
+  .pricelist__leader {
+    flex: 1;
+    align-self: flex-end;
+    margin-bottom: 0.3em;
+    border-bottom: 1px dotted var(--color-border);
+    min-width: var(--space-5);
+  }
+
+  .pricelist__price {
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-lg);
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+
+  .pricelist__note {
+    margin: var(--space-5) 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+</style>

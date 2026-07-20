@@ -1,0 +1,50 @@
+---
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import Section from "../../components/Section.astro";
+import Card from "../../components/Card.astro";
+import CardGrid from "../../components/CardGrid.astro";
+import Pagination from "../../components/Pagination.astro";
+import { getPosts } from "../../lib/content";
+
+// getStaticPaths runs in an isolated scope, so POSTS_PER_PAGE has to live in here
+// rather than the frontmatter below.
+export const getStaticPaths = (async ({ paginate }) => {
+  /** How many posts appear before the listing spills onto the next page. */
+  const POSTS_PER_PAGE = 2; // increase for prod
+
+  const posts = await getPosts();
+  return paginate(posts, { pageSize: POSTS_PER_PAGE });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+
+// Page 1 keeps the canonical title; deeper pages say so, for SEO and history.
+const title =
+  page.currentPage === 1 ? "Blog" : `Blog — Page ${page.currentPage}`;
+---
+
+<Base
+  title={title}
+  description="Expert insights, health tips and the latest in physiotherapy and wellness."
+>
+  <Section
+    eyebrow="Insights"
+    title="From Our Blog"
+    intro="Expert insights, health tips and the latest in physiotherapy and wellness."
+  >
+    <CardGrid cols={3}>
+      {
+        page.data.map((post) => (
+          <Card
+            {...post}
+            description={post.excerpt}
+            href={`/blog/${post.slug}`}
+          />
+        ))
+      }
+    </CardGrid>
+
+    <Pagination page={page} label="Blog pagination" />
+  </Section>
+</Base>

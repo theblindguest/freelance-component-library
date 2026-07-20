@@ -1,0 +1,433 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import Button from "./Button.astro";
+
+/**
+ * Hero — page-opening banner with an image, heading, intro, CTA actions
+ * and an optional stat overlay (e.g. "25 Years of Experience").
+ *
+ * Props:
+ *   title       string              — main heading
+ *   eyebrow?    string              — small label above the heading
+ *   intro?      string              — supporting paragraph
+ *   image       ImageMetadata       — imported local image
+ *   imageAlt?   string              — alt text (default: '')
+ *   layout?     'split'|'background' — 'split' (default): image beside content;
+ *                                      'background': image fills the section
+ *   fadeColor?  theme colour token   — enables the "fade" layout: a solid 50/50
+ *                                      block of this colour that washes over a
+ *                                      mono image and fades to reveal it. Best
+ *                                      with a light-ish tone (dark copy sits on
+ *                                      it). Overrides `layout`.
+ *   fadeText?   'light' | 'dark'      — copy colour for the fade layout
+ *                                      (default: 'dark'; use 'light' on a dark
+ *                                      `fadeColor` such as brand)
+ *   waveBottom? boolean              — carve a soft wave out of the hero's
+ *                                      bottom edge (default: false)
+ *   stat?       { value: string; label: string }  — optional overlay badge
+ *
+ * Slots:
+ *   actions   — CTA buttons. If omitted, nothing renders there.
+ */
+type ThemeColor =
+  | "brand"
+  | "brand-strong"
+  | "brand-soft"
+  | "brand-secondary"
+  | "ink"
+  | "surface"
+  | "canvas";
+
+interface Props {
+  title: string;
+  eyebrow?: string;
+  intro?: string;
+  image: ImageMetadata;
+  imageAlt?: string;
+  layout?: "split" | "background";
+  fadeColor?: ThemeColor;
+  fadeText?: "light" | "dark";
+  waveBottom?: boolean;
+  stat?: { value: string; label: string };
+}
+
+const {
+  title,
+  eyebrow,
+  intro,
+  image,
+  imageAlt = "",
+  layout = "split",
+  fadeColor,
+  fadeText = "dark",
+  waveBottom = false,
+  stat,
+} = Astro.props;
+const isFade = Boolean(fadeColor);
+const hasActions = Astro.slots.has("actions");
+---
+
+<div class:list={["hero-shell", { "hero-shell--wave": waveBottom }]}>
+  <section
+    class:list={[
+      "hero",
+      {
+        "hero--bg": layout === "background" && !isFade,
+        "hero--fade": isFade,
+        "hero--fade-light": isFade && fadeText === "light",
+        "hero--wave": waveBottom,
+      },
+    ]}
+    style={isFade ? `--hero-fade: var(--color-${fadeColor});` : undefined}
+  >
+    {
+      (layout === "background" || isFade) && (
+        <>
+          <Image
+            class="hero__bg-image"
+            src={image}
+            alt={imageAlt}
+            loading="eager"
+          />
+          <div class="hero__overlay" aria-hidden="true" />
+        </>
+      )
+    }
+
+    <div class="hero__inner">
+      <div class="hero__content">
+        {eyebrow && <p class="hero__eyebrow">{eyebrow}</p>}
+        <h1 class="hero__title">{title}</h1>
+        {intro && <p class="hero__intro">{intro}</p>}
+        {
+          hasActions && (
+            <div class="hero__actions">
+              <slot name="actions" />
+            </div>
+          )
+        }
+      </div>
+
+      {
+        layout === "split" && !isFade && (
+          <div class="hero__media">
+            <Image
+              class="hero__image"
+              src={image}
+              alt={imageAlt}
+              loading="eager"
+            />
+            {stat && (
+              <div class="hero__stat">
+                <span class="hero__stat-value">{stat.value}</span>
+                <span class="hero__stat-label">{stat.label}</span>
+              </div>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    waveBottom && (
+      <div class="hero__waves" aria-hidden="true">
+        <div class="hero__wave hero__wave--1" />
+        <div class="hero__wave hero__wave--2" />
+        <div class="hero__wave hero__wave--3" />
+        <div class="hero__wave hero__wave--4" />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  /* ── Base ─────────────────────────────────────────────────────────────── */
+  .hero {
+    padding-block: var(--space-8);
+  }
+
+  .hero__inner {
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-pad);
+    display: grid;
+    gap: var(--space-7);
+    grid-template-columns: 1fr;
+    align-items: center;
+  }
+
+  @media (width >= 880px) {
+    .hero__inner {
+      grid-template-columns: 1.05fr 1fr;
+      gap: var(--space-8);
+    }
+  }
+
+  .hero__eyebrow {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-brand);
+  }
+
+  .hero__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-4xl);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .hero__intro {
+    margin: var(--space-5) 0 0;
+    max-width: 48ch;
+    font-size: var(--text-lg);
+    color: var(--color-body);
+  }
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  /* ── Split layout ─────────────────────────────────────────────────────── */
+  .hero__media {
+    position: relative;
+  }
+
+  .hero__image {
+    width: 100%;
+    height: 100%;
+    max-height: 460px;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: block;
+  }
+
+  .hero__stat {
+    position: absolute;
+    left: var(--space-5);
+    bottom: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-5);
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+  }
+
+  .hero__stat-value {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semi);
+    color: var(--color-brand);
+    line-height: 1;
+  }
+
+  .hero__stat-label {
+    margin-top: var(--space-1);
+    font-size: var(--text-sm);
+    color: var(--color-muted);
+  }
+
+  /* ── Background & fade layouts (shared framing) ──────────────────────────── */
+  .hero--bg,
+  .hero--fade {
+    position: relative;
+    overflow: hidden;
+    min-height: calc(
+      100svh - var(--header-height) - var(--announce-height, 0px)
+    );
+    display: flex;
+    align-items: center;
+    padding-block: var(
+      --space-9
+    ); /* breathing room so tall copy never hits the edges */
+  }
+
+  .hero__bg-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hero__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / 50%);
+  }
+
+  .hero--bg .hero__inner,
+  .hero--fade .hero__inner {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    grid-template-columns: 1fr;
+
+    /* width:100% lets max-width + margin:auto centre the container band so the
+       copy lines up with the rest of the site's content, not the viewport. */
+  }
+
+  .hero--bg .hero__eyebrow {
+    color: rgb(255 255 255 / 75%);
+  }
+
+  .hero--bg .hero__title {
+    color: #fff;
+  }
+
+  .hero--bg .hero__intro {
+    color: rgb(255 255 255 / 80%);
+  }
+
+  .hero--bg .hero__stat {
+    z-index: 1;
+  }
+
+  /* ── Fade layout ──────────────────────────────────────────────────────────
+     A solid theme colour (from --hero-fade, set inline via `fadeColor`) that
+     washes over a mono image and fades to reveal it. Copy keeps the default
+     dark colours, so pick a light-ish tone. */
+  .hero--fade {
+    background: var(--hero-fade);
+    align-items: flex-end; /* mobile: copy at the bottom, image above */
+  }
+
+  .hero--fade .hero__bg-image {
+    filter: grayscale(1);
+    object-position: center top;
+  }
+
+  /* Light copy, for a dark fadeColor (e.g. brand). */
+  .hero--fade-light .hero__eyebrow {
+    color: rgb(255 255 255 / 80%);
+  }
+
+  .hero--fade-light .hero__title {
+    color: #fff;
+  }
+
+  .hero--fade-light .hero__intro {
+    color: rgb(255 255 255 / 85%);
+  }
+
+  /* Mobile: image on top; colour fills the bottom where the copy sits. */
+  .hero--fade .hero__overlay {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 20%,
+      var(--hero-fade) 50%,
+      var(--hero-fade) 100%
+    );
+  }
+
+  /* Desktop: colour fills the left half, fading out across the middle. */
+  @media (width >= 760px) {
+    .hero--fade {
+      align-items: center;
+    }
+
+    .hero--fade .hero__bg-image {
+      object-position: right center;
+    }
+
+    .hero--fade .hero__overlay {
+      background: linear-gradient(
+        to right,
+        var(--hero-fade) 0%,
+        var(--hero-fade) 35%,
+        transparent 68%
+      );
+    }
+
+    .hero--fade .hero__content {
+      max-width: 34rem;
+    }
+  }
+
+  /* ── Wave bottom ───────────────────────────────────────────────────────────
+     Masks a soft wave out of the hero's bottom edge, revealing the section
+     below. Two mask layers: a solid block for everything above the wave band,
+     plus the wave SVG for the band itself (union by default). Enable with
+     `waveBottom`. */
+  .hero--wave {
+    mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - var(--wave-h) + 1px)
+        no-repeat,
+      var(--hero-wave) bottom / 100% var(--wave-h) no-repeat;
+
+    /* Ensure the copy always clears the carved wave, whatever its height. */
+    padding-bottom: max(var(--space-9), var(--wave-h));
+  }
+
+  /* The shell wraps the masked hero so the echo waves can sit OUTSIDE the mask
+     and spill down past the carved edge into the space below. --wave-h and
+     --hero-wave live here so both the mask and the echoes can read them. */
+  .hero-shell {
+    position: relative;
+  }
+
+  .hero-shell--wave {
+    --wave-h: clamp(56px, 8vw, 120px);
+    --hero-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 100' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M0 50C240 16 480 16 720 50C960 84 1200 84 1440 50L1440 0 0 0Z'/%3E%3C/svg%3E");
+  }
+
+  /* Echo waves — the exact carve shape, duplicated and offset downward, each a
+     translucent brand fill. Same two-layer mask as the hero's carve; a taller
+     box pushes each copy's wavy edge further down into the space below. */
+  .hero__waves {
+    position: absolute;
+    inset-inline: 0;
+    top: calc(100% - var(--wave-h));
+    height: calc(var(--wave-h) * 2.8);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .hero__wave {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    width: 100%;
+    background: var(--color-brand);
+    mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - var(--wave-h))
+        no-repeat,
+      var(--hero-wave) bottom / 100% var(--wave-h) no-repeat;
+  }
+
+  /* Height sets how far down each copy's wavy edge sits; opacity fades them out. */
+  .hero__wave--1 {
+    height: calc(var(--wave-h) * 1.1);
+    opacity: 0.16;
+  }
+
+  .hero__wave--2 {
+    height: calc(var(--wave-h) * 1.2);
+    opacity: 0.12;
+  }
+
+  .hero__wave--3 {
+    height: calc(var(--wave-h) * 1.3);
+    opacity: 0.08;
+  }
+
+  .hero__wave--4 {
+    height: calc(var(--wave-h) * 1.4);
+    opacity: 0.05;
+  }
+</style>

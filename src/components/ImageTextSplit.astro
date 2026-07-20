@@ -1,0 +1,281 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+/**
+ * ImageTextSplit — the classic alternating "zig-zag" row: image on one side,
+ * eyebrow + heading + copy + optional CTA(s) on the other. Stack several
+ * inside one <Section>, flipping `reverse` on every other row.
+ *
+ * Sits inside a <Section> (which provides the container width); it renders
+ * only the row itself.
+ *
+ * Props:
+ *   image         ImageMetadata — imported local image
+ *   imageAlt?     string        — alt text (default: '')
+ *   eyebrow?      string        — small overline label above the title
+ *   title         string
+ *   text?         string        — supporting paragraph; for richer content use
+ *                                 the default slot instead (or as well)
+ *   reverse?      boolean       — image on the right (default: false)
+ *   overlap?      boolean       — put the copy in a tinted card that floats over
+ *                                 one edge of a larger image (default: false).
+ *                                 Composes with `reverse` to pick the side.
+ *   wavy?         boolean       — give the photo and copy card a gently
+ *                                 rounded, organic shape (default: false).
+ *                                 Designed for use with `overlap`.
+ *   blob?         boolean       — give the photo and copy card an organic blob
+ *                                 shape (default: false). Gentle enough to keep
+ *                                 room for the copy. Designed for use with
+ *                                 `overlap`.
+ *   headingLevel? 2 | 3         — heading tag for the title (default: 2; use 3
+ *                                 when the parent <Section> already has a title)
+ *
+ * Slots:
+ *   default  — extra body content rendered under `text` (lists, paragraphs…)
+ *   actions  — CTA button(s) under the copy
+ */
+interface Props {
+  image: ImageMetadata;
+  imageAlt?: string;
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  reverse?: boolean;
+  overlap?: boolean;
+  wavy?: boolean;
+  blob?: boolean;
+  headingLevel?: 2 | 3;
+}
+
+const {
+  image,
+  imageAlt = "",
+  eyebrow,
+  title,
+  text,
+  reverse = false,
+  overlap = false,
+  wavy = false,
+  blob = false,
+  headingLevel = 2,
+} = Astro.props;
+
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const hasBody = Astro.slots.has("default");
+const hasActions = Astro.slots.has("actions");
+---
+
+<div
+  class:list={[
+    "its",
+    {
+      "its--reverse": reverse,
+      "its--overlap": overlap,
+      "its--wavy": wavy,
+      "its--blob": blob,
+    },
+  ]}
+>
+  <div class="its__media">
+    <Image class="its__image" src={image} alt={imageAlt} loading="lazy" />
+  </div>
+
+  <div class="its__copy-wrap">
+    <div class="its__copy">
+      {eyebrow && <p class="its__eyebrow">{eyebrow}</p>}
+      <Heading class="its__title">{title}</Heading>
+      {text && <p class="its__text">{text}</p>}
+      {
+        hasBody && (
+          <div class="its__body">
+            <slot />
+          </div>
+        )
+      }
+      {
+        hasActions && (
+          <div class="its__actions">
+            <slot name="actions" />
+          </div>
+        )
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .its {
+    display: grid;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  @media (width >= 860px) {
+    .its {
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(var(--space-6), 6vw, var(--space-9));
+    }
+
+    /* swap sides without reordering the DOM (keeps source order for a11y) */
+    .its--reverse .its__media {
+      order: 2;
+    }
+  }
+
+  .its__media {
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+
+  .its__image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .its__eyebrow {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-brand);
+  }
+
+  .its__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .its__text {
+    margin: var(--space-4) 0 0;
+    font-size: var(--text-lg);
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  .its__body {
+    margin-top: var(--space-4);
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  .its__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+  }
+
+  /* ── Overlap variant ──────────────────────────────────────────────────────
+     The copy sits in a tinted card that floats over one edge of a larger
+     image. Composes with `reverse` to choose which side the card sits on. */
+  .its--overlap {
+    gap: 0;
+    align-items: center;
+  }
+
+  /* The wrapper carries the layout (grid placement, stacking) and the shadow —
+     a drop-shadow follows the card's shape, including the blob mask, whereas a
+     box-shadow on the masked card itself would be clipped away. */
+  .its--overlap .its__copy-wrap {
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 6px 16px rgb(28 22 32 / 12%));
+  }
+
+  .its--overlap .its__copy {
+    padding: clamp(var(--space-6), 5vw, var(--space-8));
+    background: var(--color-brand-soft);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Keep the eyebrow legible on the tinted card. */
+  .its--overlap .its__eyebrow {
+    color: var(--color-brand-strong);
+  }
+
+  /* Mobile: the card tucks up over the bottom of the image, inset at the sides. */
+  @media (width < 860px) {
+    .its--overlap .its__copy-wrap {
+      margin: calc(-1.5 * var(--space-8)) var(--space-4) 0;
+    }
+  }
+
+  /* Desktop: a 12-col grid lets the card overlap the image's inner edge while
+     the image runs wider (8 cols) and taller than the card. */
+  @media (width >= 860px) {
+    .its--overlap {
+      grid-template-columns: repeat(12, 1fr);
+    }
+
+    .its--overlap .its__media {
+      grid-row: 1;
+      grid-column: 5 / -1;
+    }
+
+    .its--overlap .its__copy-wrap {
+      grid-row: 1;
+      grid-column: 1 / 7;
+    }
+
+    .its--overlap.its--reverse .its__media {
+      grid-column: 1 / 9;
+    }
+
+    .its--overlap.its--reverse .its__copy-wrap {
+      grid-column: 7 / -1;
+    }
+  }
+
+  /* ── Wavy shape ───────────────────────────────────────────────────────────
+     Soft, organic corners on the photo and copy card — one large corner and
+     one small on each, mirrored so the two shapes nestle together. The large
+     radius eases down on smaller screens to stay clear of the copy. */
+  .its--wavy {
+    --its-wave-lg: clamp(1.5rem, 4vw, 3.5rem);
+    --its-wave-sm: 1rem;
+  }
+
+  .its--wavy .its__media {
+    border-radius: var(--its-wave-sm) var(--its-wave-lg) var(--its-wave-sm)
+      var(--its-wave-lg);
+  }
+
+  .its--wavy .its__copy {
+    border-radius: var(--its-wave-lg) var(--its-wave-sm) var(--its-wave-lg)
+      var(--its-wave-sm);
+  }
+
+  /* ── Blob shape ───────────────────────────────────────────────────────────
+     An organic blob mask on the photo and copy card. Two gentle variants so
+     the shapes differ slightly; both hug the box edges so there's still room
+     for the copy inside. The mask would clip the photo shadow, so drop it. */
+  .its--blob {
+    --its-blob: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M50 2C74 2 84 18 92 38 98 54 100 72 86 84 72 96 52 98 34 94 16 90 4 76 4 56 4 38 6 22 18 12 28 4 40 2 50 2Z'/%3E%3C/svg%3E");
+    --its-blob-alt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M50 2C66 2 80 3 90 10 97 18 98 34 97 50 98 66 97 82 90 90 80 97 66 98 50 98 34 98 20 97 10 90 3 82 2 66 3 50 2 34 3 18 10 10 20 3 34 2 50 2Z'/%3E%3C/svg%3E");
+  }
+
+  .its--blob .its__media {
+    border-radius: 0;
+    box-shadow: none;
+    mask: var(--its-blob) center / 100% 100% no-repeat;
+  }
+
+  /* Generous padding so the heading and CTA clear the blob's curved edges. */
+  .its--blob .its__copy {
+    border-radius: 0;
+    padding: clamp(var(--space-8), 7vw, var(--space-9));
+    mask: var(--its-blob-alt) center / 100% 100% no-repeat;
+  }
+</style>

@@ -1,0 +1,197 @@
+---
+/**
+ * Accordion — FAQ-style expand/collapse built on native <details>/<summary>.
+ *
+ * Why <details>: it gives keyboard support, screen-reader semantics and
+ * open/close behaviour with ZERO JavaScript. The script below is pure
+ * progressive enhancement — it adds smooth height animation and (optionally)
+ * single-open behaviour. With JS disabled, the accordion still fully works.
+ *
+ * Props:
+ *   items     { question: string; answer: string }[]
+ *   single?   boolean   — only one panel open at a time (default: false)
+ *   open?     number     — index open by default (default: none)
+ */
+interface Props {
+  items: { question: string; answer: string }[];
+  single?: boolean;
+  open?: number;
+}
+
+const { items, single = false, open } = Astro.props;
+---
+
+<div class="acc" data-acc data-single={single ? "true" : "false"}>
+  {
+    items.map((item, i) => (
+      <details class="acc__item" open={open === i}>
+        <summary class="acc__summary">
+          <span class="acc__q">{item.question}</span>
+          <span class="acc__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path
+                d="M6 9l6 6 6-6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </span>
+        </summary>
+        <div class="acc__panel">
+          <div class="acc__answer">{item.answer}</div>
+        </div>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .acc {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-cards);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+
+  .acc__item {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .acc__item:last-child {
+    border-bottom: none;
+  }
+
+  .acc__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-6);
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-lg);
+    color: var(--color-ink);
+    transition: color var(--duration) var(--ease);
+  }
+
+  .acc__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .acc__summary:hover {
+    color: var(--color-brand);
+  }
+
+  .acc__item:focus-within .acc__summary {
+    outline: 2px solid var(--color-brand);
+    outline-offset: -2px;
+    border-radius: var(--radius-accordion-focus);
+  }
+
+  .acc__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--color-brand);
+    transition: transform var(--duration) var(--ease);
+  }
+
+  .acc__item[open] .acc__icon {
+    transform: rotate(180deg);
+  }
+
+  /* Panel: animated via JS by setting height. Default (no JS) just shows. */
+  .acc__panel {
+    overflow: hidden;
+  }
+
+  .acc__answer {
+    padding: 0 var(--space-6) var(--space-5);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+</style>
+
+<script>
+  // Progressive enhancement: smooth height animation + optional single-open.
+  document.querySelectorAll("[data-acc]").forEach((acc) => {
+    const single = (acc as HTMLElement).dataset.single === "true";
+    const items = Array.from(
+      acc.querySelectorAll("details"),
+    ) as HTMLDetailsElement[];
+
+    items.forEach((details) => {
+      const summary = details.querySelector("summary");
+      const panel = details.querySelector(".acc__panel") as HTMLElement;
+      if (!summary || !panel) return;
+
+      const setHeight = (h: string) => {
+        panel.style.height = h;
+      };
+      // Initialise open panels so they animate correctly first time.
+      setHeight(details.open ? "auto" : "0px");
+
+      summary.addEventListener("click", (e) => {
+        e.preventDefault();
+        const isOpen = details.open;
+
+        if (!isOpen && single) {
+          items.forEach((other) => {
+            if (other !== details && other.open) {
+              const op = other.querySelector(".acc__panel") as HTMLElement;
+              op.style.height = op.scrollHeight + "px";
+              requestAnimationFrame(() => {
+                op.style.height = "0px";
+              });
+              op.addEventListener(
+                "transitionend",
+                () => {
+                  other.open = false;
+                },
+                { once: true },
+              );
+            }
+          });
+        }
+
+        if (isOpen) {
+          setHeight(panel.scrollHeight + "px");
+          requestAnimationFrame(() => setHeight("0px"));
+          panel.addEventListener(
+            "transitionend",
+            () => {
+              details.open = false;
+            },
+            { once: true },
+          );
+        } else {
+          details.open = true;
+          const target = panel.scrollHeight + "px";
+          setHeight("0px");
+          requestAnimationFrame(() => setHeight(target));
+          panel.addEventListener(
+            "transitionend",
+            () => {
+              setHeight("auto");
+            },
+            { once: true },
+          );
+        }
+      });
+    });
+  });
+</script>
+
+<style is:global>
+  /* Height transition lives in a global block so it isn't purged; respects
+     reduced-motion via the base theme. */
+  .acc__panel {
+    transition: height var(--duration) var(--ease);
+  }
+</style>

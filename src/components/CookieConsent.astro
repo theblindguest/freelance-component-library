@@ -1,0 +1,170 @@
+---
+import Button from "./Button.astro";
+
+/**
+ * CookieConsent — a small consent banner fixed to the bottom of the viewport.
+ * Hidden until the script confirms no stored choice exists, so returning
+ * visitors never see a flash. The choice persists in localStorage.
+ *
+ * Wiring analytics: listen for the `cookie-consent` event (fired on every
+ * choice AND once per page load when a stored choice exists) and load your
+ * scripts only when `detail.consent === "accepted"`:
+ *
+ *   window.addEventListener("cookie-consent", (e) => {
+ *     if (e.detail.consent === "accepted") loadAnalytics();
+ *   });
+ *
+ * Place it once, in the Base layout.
+ *
+ * Props:
+ *   message?       string — banner copy
+ *   privacyHref?   string — link to the privacy/cookie policy (default: '/privacy')
+ *   privacyLabel?  string — text for that link (default: 'Learn more')
+ *   acceptLabel?   string (default: 'Accept')
+ *   declineLabel?  string (default: 'Essential only')
+ *   storageKey?    string — localStorage key (default: 'cookie-consent')
+ */
+interface Props {
+  message?: string;
+  privacyHref?: string;
+  privacyLabel?: string;
+  acceptLabel?: string;
+  declineLabel?: string;
+  storageKey?: string;
+}
+
+const {
+  message = "We use cookies to improve your experience and analyse site traffic. You can accept all cookies or keep only the essential ones.",
+  privacyHref = "/privacy",
+  privacyLabel = "Learn more",
+  acceptLabel = "Accept",
+  declineLabel = "Essential only",
+  storageKey = "cookie-consent",
+} = Astro.props;
+---
+
+<div
+  class="cc"
+  data-cookie-consent
+  data-storage-key={storageKey}
+  role="region"
+  aria-label="Cookie notice"
+  hidden
+>
+  <div class="cc__card">
+    <p class="cc__text">
+      {message}
+      {privacyHref && <a class="cc__link" href={privacyHref}>{privacyLabel}</a>}
+    </p>
+    <div class="cc__actions">
+      <Button data-consent="declined" variant="secondary">{declineLabel}</Button>
+      <Button data-consent="accepted">{acceptLabel}</Button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .cc {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 90;
+    padding: var(--space-4);
+    pointer-events: none;
+  }
+
+  .cc__card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4) var(--space-6);
+    max-width: 760px;
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-6);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    pointer-events: auto;
+    transform: translateY(0);
+    transition:
+      transform 400ms var(--ease),
+      opacity 400ms var(--ease);
+  }
+
+  .cc[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+
+  .cc[hidden] .cc__card,
+  .cc--dismissed .cc__card {
+    transform: translateY(1rem);
+    opacity: 0;
+  }
+
+  .cc__text {
+    flex: 1 1 28ch;
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  .cc__link {
+    color: var(--color-brand);
+    font-weight: var(--weight-semi);
+  }
+
+  .cc__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+</style>
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>("[data-cookie-consent]")
+    .forEach((banner) => {
+      const key = banner.dataset.storageKey || "cookie-consent";
+
+      const read = (): string | null => {
+        try {
+          return localStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      };
+
+      const announce = (consent: string) => {
+        window.dispatchEvent(
+          new CustomEvent("cookie-consent", { detail: { consent } }),
+        );
+      };
+
+      const stored = read();
+      if (stored) {
+        // returning visitor: re-announce so analytics can hook in on each load
+        announce(stored);
+        banner.remove();
+        return;
+      }
+
+      banner.hidden = false;
+
+      banner.querySelectorAll<HTMLElement>("[data-consent]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const consent = btn.dataset.consent!;
+          try {
+            localStorage.setItem(key, consent);
+          } catch {
+            /* private mode: choice just won't persist */
+          }
+          announce(consent);
+          banner.classList.add("cc--dismissed");
+          setTimeout(() => banner.remove(), 450);
+        });
+      });
+    });
+</script>

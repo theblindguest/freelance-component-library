@@ -1,0 +1,205 @@
+---
+/**
+ * Tabs — an accessible tabbed panel group (WAI-ARIA tabs pattern: roving
+ * tabindex, arrow-key navigation, Home/End support).
+ *
+ * Progressive enhancement: the script hides all but the active panel and adds
+ * a `data-enhanced` attribute. With JS disabled, every panel stays visible,
+ * stacked in order with the tab strip hidden — the content is never lost.
+ *
+ * Usage:
+ *   <Tabs labels={["Earlsfield", "Wimbledon"]}>
+ *     <div slot="panel-0">…first panel…</div>
+ *     <div slot="panel-1">…second panel…</div>
+ *   </Tabs>
+ *
+ * Props:
+ *   labels   string[] — one tab per label, in order
+ *   initial? number   — index of the tab open on load (default: 0)
+ *   label?   string   — aria-label for the tablist (default: 'Content tabs')
+ *
+ * Slots:
+ *   panel-0 … panel-n — panel content matching each label by index
+ */
+interface Props {
+  labels: string[];
+  initial?: number;
+  label?: string;
+}
+
+const { labels, initial = 0, label = "Content tabs" } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 8);
+
+// slot definitions can't have dynamic names, so render them here by name
+const panels = await Promise.all(
+  labels.map((_, i) =>
+    Astro.slots.has(`panel-${i}`) ? Astro.slots.render(`panel-${i}`) : "",
+  ),
+);
+---
+
+<div class="tabs" data-tabs data-initial={initial}>
+  <div class="tabs__list" role="tablist" aria-label={label}>
+    {
+      labels.map((text, i) => (
+        <button
+          class="tabs__tab"
+          role="tab"
+          id={`tab-${uid}-${i}`}
+          aria-controls={`panel-${uid}-${i}`}
+          aria-selected={i === initial ? "true" : "false"}
+          tabindex={i === initial ? 0 : -1}
+          type="button"
+        >
+          {text}
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    labels.map((text, i) => (
+      <div
+        class="tabs__panel"
+        role="tabpanel"
+        id={`panel-${uid}-${i}`}
+        aria-labelledby={`tab-${uid}-${i}`}
+        tabindex="0"
+      >
+        <h3 class="tabs__fallback-label" aria-hidden="true">
+          {text}
+        </h3>
+        <Fragment set:html={panels[i]} />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  /* no-JS: tab strip hidden, panels stack with their fallback labels */
+  .tabs__list {
+    display: none;
+  }
+
+  /* analog folder tabs: each tab is a little rounded-top card sitting on the
+     "folder rim" (the list's bottom border). Inactive tabs are tinted and sit
+     recessed; the active tab lifts flush, its brand top-edge and matching
+     bottom border punching a notch through the rim so it reads as the open
+     folder connected to the panel below. */
+  .tabs[data-enhanced] .tabs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-1);
+    margin-bottom: var(--space-6);
+    padding-inline: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .tabs__tab {
+    position: relative;
+    padding: var(--space-3) var(--space-5);
+    margin-bottom: -1px;
+    font-family: var(--font-body);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-base);
+    color: var(--color-body);
+    background: var(--color-canvas);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid transparent;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    cursor: pointer;
+    transition:
+      color var(--duration) var(--ease),
+      background-color var(--duration) var(--ease),
+      border-color var(--duration) var(--ease);
+  }
+
+  .tabs__tab:hover {
+    color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+
+  .tabs__tab:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: -3px;
+  }
+
+  .tabs__tab[aria-selected="true"] {
+    z-index: 1;
+    color: var(--color-brand);
+    background: var(--color-surface);
+    border-top-color: var(--color-brand);
+    border-bottom-color: var(--color-surface);
+  }
+
+  .tabs__panel:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+  }
+
+  .tabs__panel + .tabs__panel {
+    margin-top: var(--space-7);
+  }
+
+  .tabs[data-enhanced] .tabs__panel + .tabs__panel {
+    margin-top: 0;
+  }
+
+  .tabs__fallback-label {
+    margin: 0 0 var(--space-4);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    color: var(--color-ink);
+  }
+
+  .tabs[data-enhanced] .tabs__fallback-label {
+    display: none;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+    const tabs = Array.from(
+      root.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    );
+    const panels = Array.from(
+      root.querySelectorAll<HTMLElement>('[role="tabpanel"]'),
+    );
+    if (!tabs.length || tabs.length !== panels.length) return;
+
+    let current = Number(root.dataset.initial) || 0;
+    if (current < 0 || current >= tabs.length) current = 0;
+
+    const select = (index: number, focus = false) => {
+      current = index;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", i === index ? "true" : "false");
+        tab.tabIndex = i === index ? 0 : -1;
+        panels[i].hidden = i !== index;
+      });
+      if (focus) tabs[index].focus();
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(i));
+      tab.addEventListener("keydown", (e) => {
+        const last = tabs.length - 1;
+        let next: number | null = null;
+        if (e.key === "ArrowRight") next = i === last ? 0 : i + 1;
+        else if (e.key === "ArrowLeft") next = i === 0 ? last : i - 1;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = last;
+        if (next !== null) {
+          e.preventDefault();
+          select(next, true);
+        }
+      });
+    });
+
+    root.dataset.enhanced = "";
+    select(current);
+  });
+</script>

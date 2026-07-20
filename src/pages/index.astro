@@ -1,0 +1,712 @@
+---
+import Accordion from "../components/Accordion.astro";
+import AnimatedBanner from "../components/AnimatedBanner.astro";
+import AnimatedTextBanner from "../components/AnimatedTextBanner.astro";
+import Base from "../layouts/Base.astro";
+import Button from "../components/Button.astro";
+import Card from "../components/Card.astro";
+import CardGrid from "../components/CardGrid.astro";
+import ContactForm from "../components/ContactForm.astro";
+import CtaBanner from "../components/CtaBanner.astro";
+import FeatureCard from "../components/FeatureCard.astro";
+import Gallery from "../components/Gallery.astro";
+import Hero from "../components/Hero.astro";
+import ImageTextSplit from "../components/ImageTextSplit.astro";
+import ProcessSteps from "../components/ProcessSteps.astro";
+import Tabs from "../components/Tabs.astro";
+import JsonLd from "../components/JsonLd.astro";
+import LocationMap from "../components/LocationMap.astro";
+import PricingCard from "../components/PricingCard.astro";
+import ProductCard from "../components/ProductCard.astro";
+import Section from "../components/Section.astro";
+import StatsBanner from "../components/StatsBanner.astro";
+import Table from "../components/Table.astro";
+import TeamMemberCard from "../components/TeamMemberCard.astro";
+import TestimonialCard from "../components/TestimonialCard.astro";
+import VideoBanner from "../components/VideoBanner.astro";
+
+import {
+  getServices,
+  getTeam,
+  getPosts,
+  getTestimonials,
+  getPricingPlans,
+  getFaqs,
+  getAnimatedBanner,
+} from "../lib/content";
+
+import { site } from "../config/site";
+
+import heroImg from "../assets/images/clinic.jpg";
+import massageImg from "../assets/images/services/massage.jpg";
+import pilatesImg from "../assets/images/services/pilates.jpg";
+import rehabImg from "../assets/images/services/rehab.jpg";
+import shockwaveImg from "../assets/images/services/shockwave.jpg";
+import sportsImg from "../assets/images/services/sports.jpg";
+import Icon from "../components/Icon.astro";
+import Carousel from "../components/Carousel.astro";
+import ImageList from "../components/ImageList.astro";
+import Recognition from "../components/Recognition.astro";
+import IconList from "../components/IconList.astro";
+
+// Data layer: same shape as the component props, so the .map() calls below
+// are a clean spread. Swap these function bodies for a CMS later — this page
+// stays exactly as it is.
+const services = await getServices();
+const team = await getTeam();
+const posts = await getPosts(3);
+const testimonials = await getTestimonials();
+const plans = await getPricingPlans();
+const faqs = await getFaqs();
+const animateBanner = await getAnimatedBanner();
+
+const rateColumns = [
+  { key: "treatment", label: "Treatment" },
+  { key: "duration", label: "Duration", align: "center" as const },
+  { key: "initial", label: "Initial", align: "right" as const },
+  { key: "followUp", label: "Follow-up", align: "right" as const },
+];
+
+const rateRows = [
+  {
+    treatment: "Physiotherapy",
+    duration: "45–60 min",
+    initial: "£75",
+    followUp: "£65",
+  },
+  {
+    treatment: "Sports Massage",
+    duration: "30 min",
+    initial: "£55",
+    followUp: "£45",
+  },
+  {
+    treatment: "Clinical Pilates",
+    duration: "60 min",
+    initial: "£70",
+    followUp: "£60",
+  },
+  {
+    treatment: "Shockwave Therapy",
+    duration: "30 min",
+    initial: "£90",
+    followUp: "£80",
+  },
+  {
+    treatment: "Package of 6",
+    duration: null,
+    initial: null,
+    followUp: "£348",
+  },
+];
+
+const primaryPhone = site.clinics[0].phone ?? "";
+const directLine = `Prefer to call? <a href="tel:${primaryPhone.replace(/\s/g, "")}">${primaryPhone}</a> or <a href="mailto:${site.email}">${site.email}</a>`;
+
+const businessSchema = {
+  "@context": "https://schema.org",
+  "@type": "MedicalBusiness",
+  name: site.name,
+  url: site.url,
+  description: site.description,
+  email: site.email,
+  sameAs: site.social.map((s) => s.href),
+  location: [
+    {
+      "@type": "MedicalClinic",
+      name: `${site.name} — Earlsfield`,
+      telephone: site.clinics[0]?.phone,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "11 Smith's Yard, Summerley Street",
+        addressLocality: "Earlsfield",
+        addressRegion: "London",
+        postalCode: "SW18 4HR",
+        addressCountry: "GB",
+      },
+    },
+    {
+      "@type": "MedicalClinic",
+      name: `${site.name} — Wimbledon`,
+      telephone: site.clinics[1]?.phone,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "35A High Street",
+        addressLocality: "Wimbledon",
+        addressRegion: "London",
+        postalCode: "SW19 5BY",
+        addressCountry: "GB",
+      },
+    },
+  ],
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "07:30",
+      closes: "20:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "Saturday",
+      opens: "08:30",
+      closes: "13:30",
+    },
+  ],
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq: { question: string; answer: string }) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+  })),
+};
+---
+
+<Base
+  title="Expert Physiotherapy in Earlsfield & Wimbledon"
+  description="Specialised care for pain management, rehabilitation, sports injuries and more. Our expert team helps you regain movement and live pain-free."
+>
+  <Fragment slot="head">
+    <JsonLd schema={businessSchema} />
+    <JsonLd schema={faqSchema} />
+  </Fragment>
+
+  <Hero
+    eyebrow="Let's work together"
+    title="Expert Physiotherapy Services & Care"
+    intro="Specialised care for pain management, rehabilitation, sports injuries and more. Our expert team helps you regain movement and live pain-free."
+    image={heroImg}
+    imageAlt="MyPhysio clinic interior"
+    stat={{ value: "25+", label: "Years of experience" }}
+    layout="background"
+  >
+    <Fragment slot="actions">
+      <Button href="/contact" size="lg">Book an Appointment</Button>
+      <Button href="/services" variant="secondary" size="lg"
+        >Explore Services</Button
+      >
+    </Fragment>
+  </Hero>
+
+  <Hero
+    eyebrow="Let's work together"
+    title="Expert Physiotherapy Services & Care"
+    intro="Specialised care for pain management, rehabilitation, sports injuries and more. Our expert team helps you regain movement and live pain-free."
+    image={heroImg}
+    imageAlt="MyPhysio clinic interior"
+    fadeColor="brand"
+    fadeText="light"
+    waveBottom
+  >
+    <Fragment slot="actions">
+      <Button href="/contact" variant="secondary" size="lg"
+        >Book an Appointment</Button
+      >
+    </Fragment>
+  </Hero>
+
+  <Section eyebrow="Why choose us" title="Expert Care, Every Step">
+    <CardGrid cols={3}>
+      <FeatureCard
+        title="HCPC-Registered Specialists"
+        description="Every physiotherapist on our team is fully qualified and registered with the Health & Care Professions Council, giving you confidence in every session."
+      >
+        <Icon slot="icon" name="shield-check" />
+      </FeatureCard>
+      <FeatureCard
+        title="Personalised Treatment Plans"
+        description="No two patients are the same. We build a plan around your specific condition, goals and lifestyle — then adjust it as you progress."
+      >
+        <svg
+          slot="icon"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </FeatureCard>
+      <FeatureCard
+        title="Evidence-Based Approach"
+        description="Our treatments are grounded in the latest clinical research. We combine hands-on therapy with progressive rehabilitation to deliver lasting results."
+      >
+        <svg
+          slot="icon"
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 20h20M5 20V10l7-7 7 7v10M9 20v-5h6v5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"></path>
+        </svg>
+      </FeatureCard>
+    </CardGrid>
+  </Section>
+
+  <Section
+    tint
+    eyebrow="What we do"
+    title="Comprehensive Care & Services"
+    intro="A comprehensive range of physiotherapy services to help you recover, manage pain and improve your quality of life."
+  >
+    <CardGrid cols={3}>
+      {
+        services.map((service) => (
+          <Card
+            {...service}
+            href={`/services/${service.slug}`}
+            ctaLabel="View details"
+          />
+        ))
+      }
+    </CardGrid>
+    <Button slot="actions" href="/services" variant="secondary"
+      >View all services</Button
+    >
+  </Section>
+
+  <Section>
+    <ImageTextSplit
+      image={heroImg}
+      imageAlt="MyPhysio clinic interior"
+      eyebrow="About us"
+      title="A Clinic Built Around Your Recovery"
+      text="From your first assessment to your final session, everything about our clinics is designed to get you moving again — modern facilities, unhurried appointments and a team that treats the person, not just the injury."
+    >
+      <Button slot="actions" href="/contact">Book an Appointment</Button>
+    </ImageTextSplit>
+    <ImageTextSplit
+      reverse
+      overlap
+      blob
+      image={rehabImg}
+      imageAlt="Physiotherapist guiding a patient through rehabilitation exercises"
+      eyebrow="Our approach"
+      title="Hands-On Treatment, Backed by Evidence"
+      text="We combine manual therapy with progressive, measurable rehabilitation plans — so you always know what we're doing, why we're doing it, and how close you are to your goal."
+    >
+      <Button slot="actions" href="/services" variant="secondary"
+        >Explore Services</Button
+      >
+    </ImageTextSplit>
+  </Section>
+
+  <AnimatedBanner {...animateBanner}>
+    <Fragment slot="actions">
+      <Button href="/contact" size="lg">Book an Appointment</Button>
+    </Fragment>
+  </AnimatedBanner>
+
+  <AnimatedTextBanner
+    theme="dark"
+    text={{
+      prefix: "We'll get you",
+      wordList: ["moving", "training", "running", "living"],
+      suffix: "again",
+    }}
+  />
+
+  <VideoBanner
+    heading="Move well. Feel better."
+    subheading="Expert physiotherapy, rehabilitation and sports massage in Earlsfield and Wimbledon — care that meets you where you are."
+    align="center"
+  >
+    <Fragment slot="actions">
+      <Button href="/contact" size="lg">Book an Appointment</Button>
+    </Fragment></VideoBanner
+  >
+
+  <Section
+    theme="dark"
+    eyebrow="Our partners"
+    title="Trusted by Leading Organisations"
+  >
+    <Recognition
+      awards={[
+        {
+          title: "Best Physiotherapy Clinic 2023",
+          issuer: "Health & Wellness Awards",
+        },
+        {
+          title: "Excellence in Patient Care",
+          issuer: "London Healthcare Awards",
+        },
+        {
+          title: "Top-Rated Physiotherapy Practice",
+          issuer: "UK Health Awards",
+        },
+      ]}
+    />
+  </Section>
+
+  <StatsBanner
+    overlap
+    stats={[
+      { value: "1544+", label: "Patients treated" },
+      { value: "1822+", label: "Sessions delivered" },
+      { value: "10+", label: "Expert clinicians" },
+      { value: "15+", label: "Awards won" },
+    ]}
+  />
+
+  <Section
+    eyebrow="How it works"
+    title="Your Path to Recovery"
+    intro="Four straightforward steps from first contact to full strength."
+  >
+    <ProcessSteps
+      steps={[
+        {
+          title: "Book an assessment",
+          description:
+            "Choose a clinic and a time that suits you — online or over the phone.",
+        },
+        {
+          title: "Get a diagnosis",
+          description:
+            "A thorough first session to understand your injury, history and goals.",
+        },
+        {
+          title: "Follow your plan",
+          description:
+            "Hands-on treatment plus a progressive exercise programme built for you.",
+        },
+        {
+          title: "Return stronger",
+          description:
+            "Measurable milestones until you're back to the life you want.",
+        },
+      ]}
+    />
+  </Section>
+
+  <Section
+    tint
+    eyebrow="Treatments"
+    title="Targeted Care for Common Conditions"
+  >
+    <IconList
+      columns={4}
+      listItems={[
+        {
+          name: "Back Pain Relief",
+          description:
+            "<p>Personalised treatment plans to alleviate back pain and improve mobility.</p>",
+          href: "/services/back-pain-relief",
+          icon: "spine",
+        },
+        {
+          name: "Sports Injury Rehab",
+          description:
+            "<p>Comprehensive rehabilitation for sports injuries, from sprains to post-surgery recovery.</p>",
+          href: "/services/sports-injury-rehab",
+          icon: "joint",
+        },
+        {
+          name: "Posture Correction",
+          description:
+            "<p>Targeted therapies to correct posture and reduce related discomfort.</p>",
+          href: "/services/posture-correction",
+          icon: "spine",
+        },
+      ]}
+    />
+  </Section>
+
+  <Section eyebrow="Our people" title="Meet Our Expert Team">
+    <Carousel perView={1} perViewMd={2} perViewLg={3}>
+      {
+        team.map((member) => (
+          <TeamMemberCard {...member} href={`/team/${member.slug}`} />
+        ))
+      }
+    </Carousel>
+    <Button slot="actions" href="/team" variant="secondary"
+      >Meet the entire team</Button
+    >
+  </Section>
+
+  <Section tint eyebrow="Reviews" title="What Our Patients Say">
+    <Carousel perView={1} perViewMd={2} perViewLg={3}>
+      {testimonials.map((t) => <TestimonialCard {...t} />)}
+    </Carousel>
+  </Section>
+
+  <Section
+    eyebrow="Gallery"
+    title="A Look Inside Our Clinics"
+    intro="Modern, fully equipped treatment rooms and rehab spaces across both locations."
+  >
+    <Gallery
+      columns={3}
+      images={[
+        {
+          src: heroImg,
+          alt: "Reception area of the Earlsfield clinic",
+          caption: "Earlsfield reception",
+        },
+        {
+          src: rehabImg,
+          alt: "Rehabilitation space with exercise equipment",
+          caption: "Rehab studio",
+        },
+        {
+          src: massageImg,
+          alt: "Massage treatment room",
+          caption: "Treatment room",
+        },
+        {
+          src: pilatesImg,
+          alt: "Pilates studio with reformer beds",
+          caption: "Pilates studio",
+        },
+        {
+          src: shockwaveImg,
+          alt: "Shockwave therapy equipment",
+          caption: "Shockwave therapy",
+        },
+        {
+          src: sportsImg,
+          alt: "Sports injury assessment room",
+          caption: "Sports clinic",
+        },
+      ]}
+    />
+  </Section>
+
+  <Section slim>
+    <div>
+      <h2>Trusted by leading organisations</h2>
+      <ImageList
+        grayscale={false}
+        rounded
+        items={[
+          {
+            src: "./src/assets/flags/4x3/sh.svg",
+            alt: "hi",
+            title: "Partner One",
+          },
+          {
+            src: "./src/assets/images/clinic.jpg",
+            alt: "hi",
+            title: "Partner Two",
+          },
+          {
+            svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`,
+            alt: "Accredited provider",
+            title: "Partner Three",
+          },
+        ]}
+      />
+    </div>
+  </Section>
+
+  <Section tint eyebrow="Insights" title="Latest from Our Blog">
+    <CardGrid cols={3}>
+      {
+        posts.map((post) => (
+          <Card
+            {...post}
+            description={post.excerpt}
+            href={`/blog/${post.slug}`}
+          />
+        ))
+      }
+    </CardGrid>
+    <Button slot="actions" href="/blog" variant="secondary"
+      >View all articles</Button
+    >
+  </Section>
+
+  <Section
+    eyebrow="Pricing"
+    title="Transparent, Simple Pricing"
+    intro="No hidden fees. Choose a single session or save with a treatment package."
+  >
+    <CardGrid cols={3}>
+      {plans.map((plan) => <PricingCard {...plan} />)}
+    </CardGrid>
+
+    <div class="home-rates">
+      <Table
+        columns={rateColumns}
+        rows={rateRows}
+        caption="Session rates by treatment"
+        rowHeader
+        zebra
+      />
+    </div>
+
+    <Button slot="actions" href="/pricing" variant="secondary"
+      >See full price list</Button
+    >
+  </Section>
+
+  <CtaBanner
+    heading="See How Fast You Can Recover"
+    displayVertical
+    text="Take the guesswork out of your recovery today — speak with a top-rated chartered physiotherapist for personalised advice tailored to your injury or goals."
+  >
+    <Button
+      slot="actions"
+      href={`tel:${primaryPhone.replace(/\s/g, "")}`}
+      size="lg">Call now</Button
+    >
+  </CtaBanner>
+
+  <Section eyebrow="Care packages" title="Choose Your Programme">
+    <CardGrid cols={3}>
+      <ProductCard
+        name="Recovery Essentials"
+        icon="heart"
+        cta={{ label: "Get started", href: "/contact" }}
+        sections={[
+          {
+            heading: "What's included",
+            items: [
+              "Initial 60-minute assessment",
+              "Personalised treatment plan",
+              "3 follow-up sessions",
+              "At-home exercise programme",
+              "Progress tracking portal",
+              "Email support between visits",
+            ],
+          },
+          {
+            heading: "Great for",
+            items: [
+              "Back and neck pain",
+              "Recent minor injuries",
+              "Posture correction",
+            ],
+          },
+        ]}
+      />
+      <ProductCard
+        name="Sports Performance"
+        icon="activity"
+        cta={{ label: "Get started", href: "/contact" }}
+        sections={[
+          {
+            heading: "What's included",
+            items: [
+              "Biomechanical screening",
+              "6 rehabilitation sessions",
+              "Strength & conditioning plan",
+              "Return-to-sport testing",
+              "Video movement analysis",
+              "Priority booking",
+            ],
+          },
+          {
+            heading: "Great for",
+            items: [
+              "Sports injuries",
+              "Post-surgery rehab",
+              "Marathon & event prep",
+              "Recurring strains",
+            ],
+          },
+        ]}
+      />
+      <ProductCard
+        name="Ongoing Care"
+        icon="shield-check"
+        cta={{ label: "Get started", href: "/contact" }}
+        sections={[
+          {
+            heading: "What's included",
+            items: [
+              "Monthly maintenance session",
+              "Annual full-body MOT",
+              "Unlimited plan adjustments",
+              "Discounted add-on treatments",
+            ],
+          },
+          {
+            heading: "Great for",
+            items: [
+              "Chronic conditions",
+              "Injury prevention",
+              "Active over-50s",
+            ],
+          },
+        ]}
+      />
+    </CardGrid>
+  </Section>
+
+  <Section tint eyebrow="FAQ" title="Frequently Asked Questions">
+    <div class="home-narrow">
+      <Accordion single open={0} items={faqs} />
+    </div>
+  </Section>
+
+  <Section eyebrow="Get in touch" title="Message Us">
+    <div class="home-narrow">
+      <ContactForm directLine={directLine} />
+    </div>
+  </Section>
+
+  <Section tint eyebrow="Visit Us" title="Our Locations">
+    <Tabs
+      label="Clinic locations"
+      labels={site.clinics.slice(0, 2).map((c) => c.name)}
+    >
+      <div slot="panel-0">
+        <LocationMap
+          name={site.clinics[0].name}
+          query={site.clinics[0].lines.join(", ")}
+          lines={site.clinics[0].lines}
+          phone={site.clinics[0].phone}
+          hours={site.hours}
+        />
+      </div>
+      <div slot="panel-1">
+        <LocationMap
+          name={site.clinics[1].name}
+          query={site.clinics[1].lines.join(", ")}
+          lines={site.clinics[1].lines}
+          phone={site.clinics[1].phone}
+          hours={site.hours}
+        />
+      </div>
+    </Tabs>
+    {
+      site.clinics.length > 2 && (
+        <Button slot="actions" href="/contact" variant="secondary">
+          See all locations
+        </Button>
+      )
+    }
+  </Section>
+</Base>
+
+<style>
+  .home-narrow {
+    width: 100%;
+    max-width: 760px;
+    margin: auto;
+  }
+
+  .home-rates {
+    margin-top: var(--space-7);
+  }
+</style>

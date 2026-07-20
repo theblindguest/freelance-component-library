@@ -1,0 +1,335 @@
+---
+import Icon from "./Icon.astro";
+import type { IconName } from "../lib/icons";
+
+/**
+ * Footer — multi-column site footer.
+ *
+ * Props:
+ *   brand        { name; description; socials?: {label,href,icon?}[] }
+ *   linkGroups?  { title: string; links: {label,href}[] }[]
+ *   clinics?     { name: string; lines: string[]; phone?: string }[]
+ *   hours?       string[]   — each line e.g. "Mon–Fri: 7:30am – 8pm"
+ *   email?       string
+ *   insurers?    string[]
+ *   copyright?   string
+ *   legal?       { label: string; href: string }[]
+ */
+interface Props {
+  brand: {
+    name: string;
+    description: string;
+    socials?: { label: string; href: string; icon?: IconName }[];
+  };
+  linkGroups?: { title: string; links: { label: string; href: string }[] }[];
+  clinics?: { name: string; lines: string[]; phone?: string }[];
+  hours?: string[];
+  email?: string;
+  insurers?: string[];
+  copyright?: string;
+  legal?: { label: string; href: string }[];
+}
+
+const {
+  brand,
+  linkGroups = [],
+  clinics = [],
+  hours = [],
+  email,
+  insurers = [],
+  copyright,
+  legal = [],
+} = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="footer__inner">
+    <div class="footer__grid">
+      <div class="footer__brand">
+        <h2 class="footer__name">{brand.name}</h2>
+        <p class="footer__blurb">{brand.description}</p>
+        {
+          brand.socials && (
+            <div class="footer__socials">
+              {brand.socials.map((s) => (
+                <a class="footer__social" href={s.href} aria-label={s.label}>
+                  {s.icon ? <Icon name={s.icon} size={20} /> : s.label}
+                </a>
+              ))}
+            </div>
+          )
+        }
+      </div>
+
+      {
+        linkGroups.map((g) => (
+          <div class="footer__col">
+            <h3 class="footer__heading">{g.title}</h3>
+            <ul class="footer__list">
+              {g.links.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+
+      {
+        clinics.length > 0 && (
+          <div class="footer__col">
+            <h3 class="footer__heading">Contact</h3>
+            {clinics.map((c) => (
+              <div class="footer__clinic">
+                <p class="footer__clinic-name">{c.name}</p>
+                <address class="footer__address">
+                  {c.lines.map((line) => (
+                    <span>{line}</span>
+                  ))}
+                  {c.phone && (
+                    <a
+                      class="footer__phone"
+                      href={`tel:${c.phone.replace(/\s/g, "")}`}
+                    >
+                      {c.phone}
+                    </a>
+                  )}
+                </address>
+              </div>
+            ))}
+            {email && (
+              <a class="footer__email" href={`mailto:${email}`}>
+                {email}
+              </a>
+            )}
+            {hours.length > 0 && (
+              <div class="footer__hours">
+                <p class="footer__clinic-name">Opening Hours</p>
+                {hours.map((h) => (
+                  <span>{h}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      }
+    </div>
+
+    {
+      insurers.length > 0 && (
+        <div class="footer__insurers">
+          <span class="footer__insurers-label">Accepted insurers</span>
+          <ul>
+            {insurers.map((i) => (
+              <li>{i}</li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="footer__bottom">
+      <p>© {year} {copyright ?? brand.name}. All rights reserved.</p>
+      {
+        legal.length > 0 && (
+          <nav class="footer__legal" aria-label="Legal">
+            {legal.map((l) => (
+              <a href={l.href}>{l.label}</a>
+            ))}
+          </nav>
+        )
+      }
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    background: var(--color-ink);
+    color: #cfc9d2;
+  }
+
+  .footer__inner {
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-8) var(--container-pad) var(--space-5);
+  }
+
+  .footer__grid {
+    display: grid;
+    gap: var(--space-7);
+    grid-template-columns: 1fr;
+  }
+
+  @media (width >= 720px) {
+    .footer__grid {
+      grid-template-columns: 1.4fr 1fr 1.4fr;
+    }
+  }
+
+  .footer__name {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    color: #fff;
+  }
+
+  .footer__blurb {
+    margin: 0;
+    font-size: var(--text-sm);
+    max-width: 40ch;
+    line-height: var(--leading-normal);
+  }
+
+  .footer__socials {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+  }
+
+  .footer__social {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: #cfc9d2;
+    text-decoration: none;
+    border: 1px solid rgb(255 255 255 / 16%);
+    border-radius: var(--radius-pill);
+    transition:
+      border-color var(--duration) var(--ease),
+      color var(--duration) var(--ease),
+      background-color var(--duration) var(--ease);
+  }
+
+  .footer__social:hover {
+    color: #fff;
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+  }
+
+  .footer__heading {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .footer__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .footer__list a,
+  .footer__email,
+  .footer__phone {
+    color: #cfc9d2;
+    text-decoration: none;
+    font-size: var(--text-sm);
+    transition: color var(--duration) var(--ease);
+  }
+
+  .footer__list a:hover,
+  .footer__email:hover,
+  .footer__phone:hover {
+    color: var(--color-brand);
+  }
+
+  .footer__clinic {
+    margin-bottom: var(--space-4);
+  }
+
+  .footer__clinic-name {
+    margin: 0 0 var(--space-2);
+    font-weight: var(--weight-semi);
+    color: #fff;
+    font-size: var(--text-sm);
+  }
+
+  .footer__address {
+    font-style: normal;
+    display: grid;
+    gap: 2px;
+    font-size: var(--text-sm);
+  }
+
+  .footer__phone {
+    margin-top: var(--space-1);
+  }
+
+  .footer__email {
+    display: inline-block;
+    margin-top: var(--space-2);
+  }
+
+  .footer__hours {
+    display: grid;
+    gap: 2px;
+    margin-top: var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .footer__insurers {
+    margin-top: var(--space-7);
+    padding-top: var(--space-5);
+    border-top: 1px solid rgb(255 255 255 / 12%);
+  }
+
+  .footer__insurers-label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .footer__insurers ul {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .footer__bottom {
+    margin-top: var(--space-6);
+    padding-top: var(--space-5);
+    border-top: 1px solid rgb(255 255 255 / 12%);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--text-xs);
+  }
+
+  .footer__bottom p {
+    margin: 0;
+  }
+
+  .footer__legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .footer__legal a {
+    color: #cfc9d2;
+    text-decoration: none;
+  }
+
+  .footer__legal a:hover {
+    color: #fff;
+  }
+</style>

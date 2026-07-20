@@ -1,0 +1,315 @@
+---
+import Button from "./Button.astro";
+import Icon from "./Icon.astro";
+import type { IconName } from "../lib/icons";
+
+/**
+ * ProductCard — a tinted header (icon + product name) over a body of one or
+ * more spec sections, each a sub-heading + bullet list, separated by faint
+ * dividers, with a CTA pinned to the bottom.
+ *
+ * Each section caps its bullets at `maxVisible` (per-section override, else the
+ * card-level default). Any extras collapse behind a bottom-right "Show more"
+ * toggle that reveals them above itself with a smooth height animation.
+ * Progressive enhancement: the card renders expanded, so without JavaScript
+ * every bullet is still visible.
+ *
+ * Props:
+ *   name        string                              — product name
+ *   icon?       IconName                            — mark shown beside the name
+ *   sections    { heading; items; maxVisible? }[]   — spec sections, in order
+ *   cta         { label: string; href: string }
+ *   maxVisible? number   — default bullets shown per section (default: 4)
+ */
+interface Section {
+  heading: string;
+  items: string[];
+  maxVisible?: number;
+}
+
+interface Props {
+  name: string;
+  icon?: IconName;
+  sections: Section[];
+  cta: { label: string; href: string };
+  maxVisible?: number;
+}
+
+const { name, icon, sections, cta, maxVisible = 4 } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 9);
+---
+
+<article class="pc">
+  <header class="pc__header">
+    {
+      icon && (
+        <span class="pc__icon" aria-hidden="true">
+          <Icon name={icon} size={26} />
+        </span>
+      )
+    }
+    <h3 class="pc__name">{name}</h3>
+  </header>
+
+  <div class="pc__body">
+    {
+      sections.map((section, i) => {
+        const cap = section.maxVisible ?? maxVisible;
+        const visible = section.items.slice(0, cap);
+        const extra = section.items.slice(cap);
+        const panelId = `pc-${uid}-${i}`;
+        return (
+          <div class="pc__section">
+            {i > 0 && <hr class="pc__divider" />}
+            <h4 class="pc__subhead">{section.heading}</h4>
+            <ul class="pc__list">
+              {visible.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+            {extra.length > 0 && (
+              <>
+                <div class="pc__collapse" id={panelId} data-collapse>
+                  <div class="pc__collapse-inner">
+                    <ul class="pc__list pc__list--extra">
+                      {extra.map((item) => (
+                        <li>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <div class="pc__more">
+                  <button
+                    type="button"
+                    class="pc__more-toggle"
+                    data-more
+                    aria-expanded="true"
+                    aria-controls={panelId}
+                  >
+                    <span class="pc__more-open">Show {extra.length} more</span>
+                    <span class="pc__more-close">Show less</span>
+                    <svg
+                      class="pc__chevron"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })
+    }
+
+    <div class="pc__footer">
+      <Button href={cta.href} class="pc__cta">{cta.label}</Button>
+    </div>
+  </div>
+</article>
+
+<style>
+  .pc {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-cards);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* ── Header (top section) ─────────────────────────────────────────────── */
+  .pc__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-6);
+    background: var(--color-brand-soft);
+  }
+
+  .pc__icon {
+    display: flex;
+    flex: none;
+    color: var(--color-brand);
+  }
+
+  .pc__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-lg);
+    line-height: var(--leading-snug);
+    color: var(--color-ink);
+  }
+
+  /* ── Body ─────────────────────────────────────────────────────────────── */
+  .pc__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: var(--space-6);
+  }
+
+  .pc__subhead {
+    margin: 0 0 var(--space-3);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-base);
+    color: var(--color-ink);
+  }
+
+  .pc__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .pc__list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-body);
+  }
+
+  /* Brand dot bullet, aligned to the first line of text. */
+  .pc__list li::before {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    margin-top: 0.5em;
+    border-radius: 50%;
+    background: var(--color-brand);
+  }
+
+  .pc__divider {
+    height: 0;
+    margin: var(--space-5) 0;
+    border: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* ── Collapsible extras + Show more (bottom-right of the section) ────────
+     Renders open; the script collapses it and animates height via 0fr↔1fr. */
+  .pc__collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+
+  .pc__collapse.is-anim {
+    transition: grid-template-rows var(--duration) var(--ease);
+  }
+
+  .pc__collapse.is-collapsed {
+    grid-template-rows: 0fr;
+  }
+
+  .pc__collapse-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .pc__list--extra {
+    margin-top: var(--space-2);
+  }
+
+  .pc__more {
+    display: flex;
+    margin-top: var(--space-3);
+  }
+
+  .pc__more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semi);
+    color: var(--color-brand);
+    cursor: pointer;
+  }
+
+  .pc__more-toggle:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  .pc__more-close {
+    display: none;
+  }
+
+  .pc__more-toggle[aria-expanded="true"] .pc__more-open {
+    display: none;
+  }
+
+  .pc__more-toggle[aria-expanded="true"] .pc__more-close {
+    display: inline;
+  }
+
+  .pc__chevron {
+    transition: transform var(--duration) var(--ease);
+  }
+
+  .pc__more-toggle[aria-expanded="true"] .pc__chevron {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pc__collapse.is-anim,
+    .pc__chevron {
+      transition: none;
+    }
+  }
+
+  /* ── Footer (CTA pinned to the bottom) ────────────────────────────────── */
+  .pc__footer {
+    margin-top: auto;
+    padding-top: var(--space-5);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pc__cta {
+    justify-content: center;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-more]").forEach((btn) => {
+    const id = btn.getAttribute("aria-controls");
+    const panel = id ? document.getElementById(id) : null;
+    if (!panel) return;
+
+    // Collapse on load without animating, then enable transitions for clicks.
+    panel.classList.add("is-collapsed");
+    btn.setAttribute("aria-expanded", "false");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => panel.classList.add("is-anim")),
+    );
+
+    btn.addEventListener("click", () => {
+      const open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!open));
+      panel.classList.toggle("is-collapsed", open);
+    });
+  });
+</script>

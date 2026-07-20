@@ -1,0 +1,208 @@
+---
+/**
+ * Table — a simple data table on the standard card surface.
+ *
+ * Columns are declared once and rows are keyed objects, so alignment and
+ * column order live in one place. Numeric columns should use align="right".
+ *
+ * Props:
+ *   columns    { key, label, align? }[]   — align: 'left' | 'center' | 'right'
+ *   rows       Record<string, string | number | null | undefined>[]
+ *   caption?   string    — describes the table (required for a11y if no
+ *                          surrounding heading names it)
+ *   hideCaption? boolean — keep the caption for screen readers only
+ *   rowHeader? boolean   — render the first column as a <th scope="row">
+ *   zebra?     boolean   — stripe alternate rows
+ *   compact?   boolean   — tighter cell padding for dense data
+ *
+ * Wide tables scroll horizontally inside their own container rather than
+ * pushing the page sideways.
+ */
+interface Column {
+  key: string;
+  label: string;
+  align?: "left" | "center" | "right";
+}
+
+type Cell = string | number | null | undefined;
+
+interface Props {
+  columns: Column[];
+  rows: Record<string, Cell>[];
+  caption?: string;
+  hideCaption?: boolean;
+  rowHeader?: boolean;
+  zebra?: boolean;
+  compact?: boolean;
+  class?: string;
+}
+
+const {
+  columns,
+  rows,
+  caption,
+  hideCaption = false,
+  rowHeader = false,
+  zebra = false,
+  compact = false,
+  class: className,
+} = Astro.props;
+
+/** Empty cells render an en dash rather than collapsing the row height. */
+const display = (value: Cell) =>
+  value === null || value === undefined || value === "" ? "–" : value;
+---
+
+<div
+  class:list={["table", className]}
+  role="region"
+  tabindex="0"
+  aria-label={caption}
+>
+  <table
+    class:list={[
+      "table__el",
+      { "table__el--zebra": zebra, "table__el--compact": compact },
+    ]}
+  >
+    {
+      caption && (
+        <caption class:list={["table__caption", { "sr-only": hideCaption }]}>
+          {caption}
+        </caption>
+      )
+    }
+
+    <thead>
+      <tr>
+        {
+          columns.map((column) => (
+            <th scope="col" data-align={column.align ?? "left"}>
+              {column.label}
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+
+    <tbody>
+      {
+        rows.map((row) => (
+          <tr>
+            {columns.map((column, i) =>
+              rowHeader && i === 0 ? (
+                <th scope="row" data-align={column.align ?? "left"}>
+                  {display(row[column.key])}
+                </th>
+              ) : (
+                <td data-align={column.align ?? "left"}>
+                  {display(row[column.key])}
+                </td>
+              ),
+            )}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .table {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    overflow-x: auto;
+  }
+
+  .table:focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  .table__el {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    color: var(--color-body);
+  }
+
+  .table__caption {
+    padding: var(--space-5) var(--space-5) 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--color-brand);
+  }
+
+  .table__el th,
+  .table__el td {
+    padding: var(--space-4) var(--space-5);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table__el--compact th,
+  .table__el--compact td {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .table__el thead th {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  .table__el tbody th {
+    font-weight: var(--weight-semi);
+    color: var(--color-ink);
+  }
+
+  .table__el tbody tr:last-child th,
+  .table__el tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .table__el--zebra tbody tr:nth-child(even) {
+    background: var(--color-canvas);
+  }
+
+  .table__el tbody tr {
+    transition: background-color var(--duration) var(--ease);
+  }
+
+  .table__el tbody tr:hover {
+    background: var(--color-brand-soft);
+  }
+
+  .table__el [data-align="center"] {
+    text-align: center;
+  }
+
+  .table__el [data-align="right"] {
+    text-align: right;
+  }
+
+  /* Tabular figures keep numeric columns vertically aligned. */
+  .table__el td[data-align="right"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

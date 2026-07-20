@@ -1,0 +1,162 @@
+:root {
+  /* === Colour — Brand ===================================================== */
+  --color-brand: #c1156e; /* primary actions, links, accents        */
+  --color-brand-strong: #9c0f58; /* hover / pressed state                  */
+  --color-brand-soft: #fbe9f3; /* tinted backgrounds, badges             */
+  --color-on-brand: #fff; /* text/icons sitting on a brand fill     */
+  --color-brand-secondary: #4553e9; /* optional secondary brand colour         */
+  --color-star-rating: #ffc107; /* colour for star ratings         */
+  --color-brand-gradient: linear-gradient(
+    135deg,
+    var(--color-brand) 0%,
+    var(--color-brand-secondary) 100%
+  ); /* optional gradient for photos, etc. */
+
+  /* === Colour — Ink & surfaces =========================================== */
+  --color-ink: #1c1620; /* headings — near-black with a warm cast     */
+  --color-body: #4a444f; /* body copy                                  */
+  --color-muted: #8b838f; /* meta text, captions, timestamps            */
+  --color-surface: #fff; /* cards, panels                              */
+  --color-canvas: #faf7f8; /* page background                            */
+  --color-border: #ece7ea; /* hairlines, card borders                    */
+
+  /* === Typography — Families ============================================= */
+  --font-display: "Fraunces", georgia, "Times New Roman", serif;
+  --font-body: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+
+  /* === Typography — Scale ================================================ */
+
+  /* Fluid sizes: clamp(min, preferred, max) so type scales with viewport.  */
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-2xl: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  --text-3xl: clamp(2rem, 1.6rem + 1.8vw, 2.75rem);
+  --text-4xl: clamp(2.5rem, 1.9rem + 3vw, 4rem);
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.6;
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semi: 600;
+  --weight-bold: 700;
+  --tracking-tight: -0.02em;
+  --tracking-wide: 0.08em; /* eyebrows / overlines                        */
+
+  /* === Radius ============================================================ */
+
+  /* Adjust --radius-base to reshape every corner in the system at once.    */
+  --radius-base: 16px;
+  --radius-sm: calc(var(--radius-base) * 0.5);
+  --radius-md: var(--radius-base);
+  --radius-lg: calc(var(--radius-base) * 1.5);
+  --radius-pill: 999px;
+  --radius-button: var(--radius-sm); /* 999px (pill) | 0px | var(--radius-sm) */
+  --radius-cards: var(--radius-sm); /* 0px | var(--radius-sm) */
+  --radius-accordion-focus: var(--radius-sm); /* 0px | var(--radius-sm) */
+
+  /* === Spacing =========================================================== */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  /* === Shadows =========================================================== */
+  --shadow-sm: 0 1px 2px rgb(28 22 32 / 4%), 0 2px 6px rgb(28 22 32 / 5%);
+  --shadow-md: 0 4px 12px rgb(28 22 32 / 6%), 0 12px 28px rgb(28 22 32 / 7%);
+  --shadow-lg: 0 18px 48px rgb(28 22 32 / 12%);
+
+  /* === Layout ============================================================ */
+  --container-max: 1180px;
+  --container-pad: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+  --section-gap: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+
+  /* Update if header padding/content height changes (space-3 × 2 + ~38px content + 1px border) */
+  --header-height: 4rem;
+
+  /* Height reserved for the announcement bar. 0 by default so pages without one
+     are unaffected; .has-announce (set on <html> by the Base layout) turns it on. */
+  --announce-height: 0px;
+
+  /* === Motion ============================================================ */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration: 220ms;
+}
+
+/* When an announcement bar is present, reserve its height so the full-height
+   hero can subtract it and the first fold still reads ~100vh. Roughly one line
+   of text; a little taller on narrow screens where the notice may wrap. */
+.has-announce {
+  --announce-height: 2.5rem;
+}
+
+@media (width < 600px) {
+  .has-announce {
+    --announce-height: 4rem;
+  }
+}
+
+/* --- Minimal base ----------------------------------------------------------
+   Optional, but gives components a consistent canvas. Safe to delete if your
+   project already has a reset / base layer. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--color-body);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizelegibility;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- Optional layout utilities -------------------------------------------
+   Small helpers for dropping card grids inside <Section>. Delete if your
+   project already has a grid system. */
+.grid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.grid--2 {
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+
+.grid--3 {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.grid--4 {
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.grid--3-to-mobile {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+@media (width >= 720px) {
+  .grid--3-to-mobile {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,0 +1,220 @@
+---
+/**
+ * AnimatedTextBanner — a soft-gradient banner whose heading cycles through a
+ * word list. Each word is wiped in by a straight angled plane clipping from
+ * above, holds, then wiped out by a mirrored plane clipping from below.
+ * clip-path based, CSS only — no JavaScript.
+ *
+ * The plane keeps a CONSTANT slope (it translates, it does not rotate): every
+ * keyframe uses the same edge slope, only its vertical position changes. The
+ * top (entry) and bottom (exit) planes are mirror images (slope flipped).
+ *
+ *   --atb-tilt : px the plane rises across the word's width (its angle). Note a
+ *                true fixed degree isn't possible with clip-path because polygon
+ *                percentages are relative to each word's box; this px rise is the
+ *                practical control — bigger = steeper.
+ *   --atb-drop : px the entry plane starts lower (and the exit plane ends higher),
+ *                i.e. how much more of the word the planes clip during the wipe.
+ *
+ * Cycling tiles a shared animation across the words (reveal 20% / hold 60% /
+ * exit 20%) staggered by delay. Honours prefers-reduced-motion (first word,
+ * static). The <h2> carries a stable aria-label; the words are aria-hidden.
+ *
+ * Props:
+ *   text       { prefix; wordList; suffix }
+ *   interval?  ms each word occupies        (default: 3000)
+ *   tilt?      px the plane rises (angle)    (default: 30)
+ *   drop?      px the planes clip extra      (default: 20)
+ *   align?     'center' | 'left'
+ *   minHeight? string
+ *   theme?:    'light' | 'dark';
+ */
+
+interface Props {
+  text: { prefix: string; wordList: string[]; suffix: string };
+  interval?: number;
+  tilt?: number;
+  drop?: number;
+  align?: "center" | "left";
+  minHeight?: string;
+  theme?: "light" | "dark";
+}
+
+const {
+  text,
+  interval = 3000,
+  tilt = 30,
+  drop = 20,
+  align = "center",
+  minHeight,
+  theme = "light",
+} = Astro.props;
+const { prefix, wordList, suffix } = text;
+const N = wordList.length;
+const first = wordList[0] ?? "";
+const ariaLabel =
+  N > 1
+    ? `${prefix} ${wordList.slice(0, -1).join(", ")} or ${wordList[N - 1]} ${suffix}`
+    : `${prefix} ${first} ${suffix}`;
+
+const per = interval / 1000;
+const total = N * per;
+const pIn = (20 / N).toFixed(3);
+const pHold = (80 / N).toFixed(3);
+const pOut = (100 / N).toFixed(3);
+
+// Polygon points are P1 top-left, P2 top-right, P3 bottom-right, P4 bottom-left.
+// Both edges share the SAME slope (up to the right by --atb-tilt), so the
+// visible region is a parallelogram band that sweeps diagonally: on entry it
+// fills in from the bottom-right corner, on exit it empties the same way,
+// leaving the top-left corner last.
+const T = "var(--atb-tilt)";
+const D = "var(--atb-drop)";
+const clip = (p1, p2, p3, p4) => {
+  const poly = `polygon(${p1}, ${p2}, ${p3}, ${p4})`;
+  return `-webkit-clip-path:${poly};clip-path:${poly};`;
+};
+
+// entry start: top plane low (clips most, lowered by drop); bottom parked below
+const IN =
+  `opacity:0;transform:translateY(-0.5em);` +
+  clip(
+    `0% calc(100% + ${D})`,
+    `100% calc(100% + ${D} - ${T})`,
+    `100% 100%`,
+    `0% calc(100% + ${T})`,
+  );
+// fully revealed: top plane lifted above; bottom parked below
+const VIS =
+  `opacity:1;transform:translateY(0);` +
+  clip(`0% 0%`, `100% calc(0px - ${T})`, `100% 100%`, `0% calc(100% + ${T})`);
+// exit end: top parked above; bottom plane raised (clips most, raised by drop)
+const OUT =
+  `opacity:0;transform:translateY(0.5em);` +
+  clip(
+    `0% 0%`,
+    `100% calc(0px - ${T})`,
+    `100% calc(0px - ${T} - ${D})`,
+    `0% calc(0px - ${D})`,
+  );
+
+const uid = Math.random().toString(36).slice(2, 9);
+const cls = `atb-${uid}`;
+const anim = `atbreveal-${uid}`;
+
+const css =
+  N > 1
+    ? `
+.${cls} .pw{animation:${anim} ${total.toFixed(3)}s ease infinite both;}
+@keyframes ${anim}{
+0%{${IN}}
+${pIn}%{${VIS}}
+${pHold}%{${VIS}}
+${pOut}%{${OUT}}
+100%{${OUT}}
+}
+@media (prefers-reduced-motion:reduce){
+.${cls} .pw{animation:none;opacity:0;transform:none;-webkit-clip-path:none;clip-path:none;}
+.${cls} .pw:first-child{opacity:1;}
+}
+`
+    : "";
+---
+
+<section
+  class:list={["atb", `is-${align}`, `atb--${theme}`, cls]}
+  style={`--atb-tilt:${tilt}px;--atb-drop:${drop}px;${minHeight ? `--atb-min:${minHeight};` : ""}`}
+>
+  <h2 class="atb__heading" aria-label={ariaLabel}>
+    <span aria-hidden="true">{`${prefix} `}</span><span
+      class="rotator"
+      aria-hidden="true"
+      >{
+        wordList.map((w, i) => (
+          <span class="pw" style={`animation-delay:${(i * per).toFixed(3)}s`}>
+            {w}
+          </span>
+        ))
+      }</span
+    ><span aria-hidden="true">{` ${suffix}`}</span>
+  </h2>
+</section>
+
+<style>
+  .atb {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    min-height: var(--atb-min, clamp(320px, 42vh, 480px));
+    padding: var(--space-8) var(--container-pad);
+  }
+
+  .atb--light {
+    background:
+      radial-gradient(
+        80% 120% at 12% 8%,
+        color-mix(in srgb, var(--color-brand) 24%, var(--color-surface)),
+        transparent 60%
+      ),
+      radial-gradient(
+        90% 120% at 92% 96%,
+        color-mix(in srgb, #7b5cff 20%, var(--color-surface)),
+        transparent 60%
+      ),
+      var(--color-canvas);
+  }
+
+  .atb--dark {
+    background:
+      radial-gradient(
+        80% 120% at 12% 8%,
+        color-mix(in srgb, var(--color-brand) 45%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        90% 120% at 92% 96%,
+        color-mix(in srgb, #7b5cff 35%, transparent),
+        transparent 60%
+      ),
+      color-mix(in srgb, var(--color-brand) 18%, #0c0c18);
+  }
+
+  .atb__heading {
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-4xl);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  .atb--dark .atb__heading {
+    color: #fff;
+  }
+
+  .is-left .atb__heading {
+    text-align: left;
+  }
+
+  .rotator {
+    display: inline-grid;
+    vertical-align: baseline;
+    text-align: center;
+  }
+
+  .rotator .pw {
+    grid-area: 1 / 1; /* stack every word in one cell */
+    color: var(--color-brand);
+    white-space: nowrap;
+  }
+
+  .atb--dark .rotator .pw {
+    color: color-mix(in srgb, var(--color-brand) 40%, #fff);
+  }
+</style>
+
+<style is:global set:html={css}></style>

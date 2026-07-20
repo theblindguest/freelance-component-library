@@ -1,0 +1,90 @@
+---
+/**
+ * Prose — renders rich-text HTML (e.g. a CMS body field) with sensible,
+ * themed typography. Pass an HTML string via `html`.
+ *
+ *   <Prose html={post.body} />
+ *
+ * Styles are global-scoped under `.prose` because `set:html` content does not
+ * receive Astro's scoped attributes. Sanitise upstream if the HTML is ever
+ * user-generated.
+ */
+interface Props {
+  html: string;
+  class?: string;
+}
+const { html, class: className } = Astro.props;
+---
+
+<div class:list={["prose", className]} set:html={html} />
+
+<style is:global>
+  .prose {
+    color: var(--color-body);
+    font-size: var(--text-lg);
+    line-height: var(--leading-normal);
+  }
+
+  .prose > * + * {
+    margin-top: var(--space-4);
+  }
+
+  .prose h2 {
+    margin-top: var(--space-7);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-2xl);
+    line-height: var(--leading-snug);
+    color: var(--color-ink);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .prose h3 {
+    margin-top: var(--space-6);
+    font-family: var(--font-display);
+    font-weight: var(--weight-semi);
+    font-size: var(--text-xl);
+    color: var(--color-ink);
+  }
+
+  .prose p {
+    margin: 0;
+  }
+
+  .prose a {
+    color: var(--color-brand);
+    text-underline-offset: 2px;
+  }
+
+  .prose ul,
+  .prose ol {
+    margin: 0;
+    padding-left: 1.4em;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .prose li {
+    padding-left: 0.2em;
+  }
+
+  .prose blockquote {
+    margin: 0;
+    padding: var(--space-4) var(--space-5);
+    border-left: 3px solid var(--color-brand);
+    background: var(--color-canvas);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-style: italic;
+  }
+
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+
+  .prose strong {
+    color: var(--color-ink);
+    font-weight: var(--weight-semi);
+  }
+</style>

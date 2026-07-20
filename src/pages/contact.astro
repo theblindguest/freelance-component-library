@@ -1,0 +1,163 @@
+---
+import Base from "../layouts/Base.astro";
+import Section from "../components/Section.astro";
+import ContactForm from "../components/ContactForm.astro";
+import LocationMap from "../components/LocationMap.astro";
+import { site } from "../config/site";
+
+const primaryPhone = site.clinics[0]?.phone ?? "";
+const directLine = `Prefer to contact us directly? <a href="tel:${primaryPhone.replace(/\s/g, "")}">${primaryPhone}</a> or <a href="mailto:${site.email}">${site.email}</a>`;
+---
+
+<Base
+  title="Contact Us"
+  description="Get in touch with MyPhysio in Earlsfield and Wimbledon. Send a message or visit one of our clinics."
+>
+  <Section
+    eyebrow="Get in touch"
+    title="Contact Us"
+    intro="Have a question or want to learn more about our services? Send us a message and we'll get back to you within 24 hours."
+    align="left"
+  >
+    <div class="contact">
+      <div class="contact__form">
+        <ContactForm directLine={directLine} />
+      </div>
+
+      <aside class="contact__details">
+        <div class="details">
+          <h2 class="details__title">Clinics</h2>
+          {
+            site.clinics.map((clinic) => (
+              <div class="details__clinic">
+                <p class="details__name">{clinic.name}</p>
+                <address class="details__address">
+                  {clinic.lines.map((line) => (
+                    <span>{line}</span>
+                  ))}
+                  {clinic.phone && (
+                    <a
+                      class="details__link"
+                      href={`tel:${clinic.phone.replace(/\s/g, "")}`}
+                    >
+                      {clinic.phone}
+                    </a>
+                  )}
+                </address>
+              </div>
+            ))
+          }
+
+          <h2 class="details__title details__title--spaced">Email</h2>
+          <a class="details__link" href={`mailto:${site.email}`}>{site.email}</a
+          >
+
+          <h2 class="details__title details__title--spaced">Opening Hours</h2>
+          <ul class="details__hours">
+            {site.hours.map((h) => <li>{h}</li>)}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </Section>
+
+  <Section tint eyebrow="Visit us" title="Our Locations">
+    <div class="locations">
+      {
+        site.clinics.map((clinic) => (
+          <LocationMap
+            name={clinic.name}
+            query={clinic.lines.join(", ")}
+            lines={clinic.lines}
+            phone={clinic.phone}
+            hours={site.hours}
+          />
+        ))
+      }
+    </div>
+  </Section>
+</Base>
+
+<style>
+  .contact {
+    display: grid;
+    gap: var(--space-6);
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  @media (width >= 880px) {
+    .contact {
+      grid-template-columns: 1.5fr 1fr;
+      gap: var(--space-7);
+    }
+  }
+
+  .details {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: var(--space-6);
+  }
+
+  .details__title {
+    margin: 0 0 var(--space-4);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-semi);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-brand);
+  }
+
+  .details__title--spaced {
+    margin-top: var(--space-6);
+  }
+
+  .details__clinic + .details__clinic {
+    margin-top: var(--space-5);
+  }
+
+  .details__name {
+    margin: 0 0 var(--space-2);
+    font-weight: var(--weight-semi);
+    color: var(--color-ink);
+  }
+
+  .details__address {
+    font-style: normal;
+    display: grid;
+    gap: 2px;
+    font-size: var(--text-sm);
+    color: var(--color-body);
+  }
+
+  .details__link {
+    color: var(--color-brand);
+    text-decoration: none;
+    font-size: var(--text-sm);
+  }
+
+  .details__link:hover {
+    text-decoration: underline;
+  }
+
+  address .details__link {
+    margin-top: var(--space-1);
+  }
+
+  .details__hours {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+    font-size: var(--text-sm);
+    color: var(--color-body);
+  }
+
+  .locations {
+    display: grid;
+    gap: var(--space-5);
+  }
+</style>
